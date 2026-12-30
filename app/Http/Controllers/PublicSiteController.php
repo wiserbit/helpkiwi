@@ -77,8 +77,8 @@ class PublicSiteController extends Controller
 
     public function contact(): View
     {
-        $supportEmail = (string) config('mail.from.address', 'support@helpkiwi.com');
-        if ($supportEmail === 'hello@example.com' || ! str_contains($supportEmail, '@')) {
+        $supportEmail = (string) env('SUPPORT_EMAIL', 'support@helpkiwi.com');
+        if (! str_contains($supportEmail, '@')) {
             $supportEmail = 'support@helpkiwi.com';
         }
 

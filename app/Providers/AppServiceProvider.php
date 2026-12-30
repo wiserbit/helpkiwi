@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Analytics\AnalyticsEventRecorder;
+use App\Services\Analytics\NullAnalyticsEventRecorder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(AnalyticsEventRecorder::class, NullAnalyticsEventRecorder::class);
     }
 
     /**

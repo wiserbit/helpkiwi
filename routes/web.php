@@ -19,6 +19,14 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
 use Illuminate\Support\Facades\Route;
 
+// Lightweight Cloud Run / Load Balancer health probe
+Route::get('/health', fn () => response()->json([
+    'status' => 'ok',
+    'app' => config('app.name', 'HelpKiwi'),
+    'mode' => config('helpkiwi.app_mode', 'web'),
+    'timestamp' => now()->toIso8601String(),
+])->header('Cache-Control', 'no-store'))->name('health');
+
 // Public SEO Blade Site
 Route::get('/', [PublicSiteController::class, 'home'])->name('public.home');
 Route::get('/pricing', [PublicSiteController::class, 'pricing'])->name('public.pricing');

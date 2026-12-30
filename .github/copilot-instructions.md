@@ -22,6 +22,22 @@
   - Preserve strict SSRF validation (`SsrfUrlValidator`), `Origin`/`Referer` whitelist (`OriginWhitelistService`), per-IP rate limits, monthly plan quotas, XSS-safe DOM rendering in `widget.js` (zero `innerHTML`), and `rel="nofollow noopener noreferrer"` on the Free-plan badge link.
   - Always ask explicit user confirmation before Cloud Build / GCP deployments.
 
+## Google Cloud Hosting Strategy (Beta -> Full High Scale)
+
+- **GCP Project:** `gitserver-1146` (`us-central1`)
+- **Cloud DNS Zone:** `helpkiwi-com` (`helpkiwi.com`, delegated to `ns-cloud-b1..b4.googledomains.com`)
+- **Email (Google Workspace SMTP Relay):**
+  - `MAIL_HOST=smtp-relay.gmail.com`, `MAIL_PORT=587`, `MAIL_SCHEME=smtp`, `MAIL_USERNAME=admin@helpkiwi.com`, `MAIL_FROM_ADDRESS=notifications@helpkiwi.com`, `SUPPORT_EMAIL=support@helpkiwi.com`
+  - Secret Manager: `helpkiwi-prod-mail-password` (in `gitserver-1146`)
+- **Current Stage — Beta Mode (Option 2, ~$0–$2/mo extra):**
+  - **Compute:** Google **Cloud Run** (`helpkiwi-web`, `min-instances=0`, scales to zero when idle, managed HTTPS SSL on `helpkiwi.com`).
+  - **Database:** Isolated `helpkiwi` database & dedicated user on our existing shared `gitserver-1146` VM's MariaDB, reached privately from Cloud Run via **Direct VPC Egress** (`--network=default --subnet=default --vpc-egress=private-ranges-only`, port `3306` restricted strictly to internal VPC traffic — never public).
+  - **Deploy Script:** `deploy/deploy-cloudrun.sh` (**DRY-RUN by default**; requires explicit user confirmation + `APPLY=1`).
+- **Release / Full High-Scale Upgrade Path (Zero Code Rewrite):**
+  1. **Edge Caching (Stage 2):** Put Cloud CDN / Cloudflare in front of `/widget.js` (`max-age=3600`) and `GET /api/widget/{siteKey}/config` (`s-maxage=60, Vary: Origin`) so 95%+ of widget loads never hit Laravel/DB.
+  2. **Managed DB & Redis (Stage 3A):** Switch `DB_HOST`/`DB_SOCKET` to Cloud SQL MySQL and `CACHE_STORE`/`QUEUE_CONNECTION` to Memorystore Redis.
+  3. **Multi-Mode & ClickHouse Analytics (Stage 3B):** Split the single repo into `APP_MODE=web|api|worker` Cloud Run services and bind `App\Services\Analytics\AnalyticsEventRecorder` to **Pub/Sub -> ClickHouse** for batched high-volume telemetry.
+
 ---
 
 # Delivery Instructions

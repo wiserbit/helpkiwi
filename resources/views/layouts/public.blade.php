@@ -44,6 +44,7 @@
         })();
     </script>
     @vite(['resources/css/app.css', 'resources/js/public-site.js'])
+    <x-google-analytics />
 </head>
 <body class="public-site min-h-screen bg-white font-sans text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900 dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-emerald-900/60 dark:selection:text-emerald-100">
     <!-- Top Navbar -->

@@ -40,6 +40,8 @@ class WidgetApiController extends Controller
         $owner = $site->user;
         $handoffTarget = $site->handoff_email ?: $owner?->email;
 
+        $cacheSeconds = max(0, (int) config('helpkiwi.cdn.widget_config_cache_seconds', 60));
+
         return response()->json([
             'site_key' => $site->site_key,
             'name' => $site->name,
@@ -50,6 +52,11 @@ class WidgetApiController extends Controller
             'show_badge' => $owner ? $this->quotas->requiresBadge($owner) : true,
             'handoff_enabled' => ! empty($handoffTarget),
             'business_hours' => $this->businessHours->evaluate($site->business_hours),
+        ])->withHeaders([
+            'Cache-Control' => $cacheSeconds > 0
+                ? "public, max-age={$cacheSeconds}, s-maxage={$cacheSeconds}"
+                : 'no-store',
+            'Vary' => 'Origin',
         ]);
     }
 

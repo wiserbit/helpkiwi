@@ -69,4 +69,15 @@ return [
         'custom_instructions' => '',
     ],
 
+    'app_mode' => env('APP_MODE', 'web'),
+
+    'cdn' => [
+        'widget_config_cache_seconds' => (int) env('WIDGET_CONFIG_CACHE_SECONDS', 60),
+    ],
+
+    'analytics' => [
+        'driver' => env('ANALYTICS_DRIVER', 'null'),
+        'ga_measurement_id' => env('GA_MEASUREMENT_ID', ''),
+    ],
+
 ];
