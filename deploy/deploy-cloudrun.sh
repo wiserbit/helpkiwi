@@ -54,7 +54,7 @@ DEPLOY_CMD=(
     --max-instances 10
     --concurrency 80
     --timeout 60
-    --set-env-vars "APP_NAME=HelpKiwi,APP_ENV=production,APP_DEBUG=false,APP_URL=https://helpkiwi.com,APP_MODE=web,LOG_CHANNEL=stderr,DB_CONNECTION=mysql,DB_DATABASE=helpkiwi,DB_USERNAME=helpkiwi_app,DB_SOCKET=/cloudsql/${CLOUDSQL_INSTANCE},SESSION_DRIVER=database,SESSION_SECURE_COOKIE=true,CACHE_STORE=database,QUEUE_CONNECTION=database,LLM_BASE_URL=https://api.openai.com/v1,LLM_MODEL=gpt-6-luna,LLM_API_MODE=responses,LLM_PROMPT_CACHING=true,CRAWLER_ALLOW_LOCAL=false,MAIL_MAILER=smtp,MAIL_HOST=smtp-relay.gmail.com,MAIL_PORT=587,MAIL_SCHEME=smtp,MAIL_USERNAME=admin@helpkiwi.com,MAIL_FROM_ADDRESS=notifications@helpkiwi.com,MAIL_FROM_NAME=HelpKiwi,SUPPORT_EMAIL=support@helpkiwi.com,RUN_MIGRATIONS=${RUN_MIGRATIONS}"
+    --set-env-vars "APP_NAME=HelpKiwi,APP_ENV=production,APP_DEBUG=false,APP_URL=https://helpkiwi.com,APP_MODE=web,LOG_CHANNEL=stderr,DB_CONNECTION=mysql,DB_DATABASE=helpkiwi,DB_USERNAME=helpkiwi_app,DB_SOCKET=/cloudsql/${CLOUDSQL_INSTANCE},SESSION_DRIVER=database,SESSION_SECURE_COOKIE=true,CACHE_STORE=database,QUEUE_CONNECTION=sync,LLM_BASE_URL=https://api.openai.com/v1,LLM_MODEL=gpt-6-luna,LLM_API_MODE=responses,LLM_PROMPT_CACHING=true,CRAWLER_ALLOW_LOCAL=false,MAIL_MAILER=smtp,MAIL_HOST=smtp-relay.gmail.com,MAIL_PORT=587,MAIL_SCHEME=smtp,MAIL_USERNAME=admin@helpkiwi.com,MAIL_FROM_ADDRESS=notifications@helpkiwi.com,MAIL_FROM_NAME=HelpKiwi,SUPPORT_EMAIL=support@helpkiwi.com,RUN_MIGRATIONS=${RUN_MIGRATIONS}"
     --set-secrets "APP_KEY=${APP_KEY_SECRET},DB_PASSWORD=${DB_PASSWORD_SECRET},LLM_API_KEY=${LLM_API_KEY_SECRET},MAIL_PASSWORD=${MAIL_PASSWORD_SECRET}"
 )
 
