@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3';
 import ComboSelect from '@/Components/ComboSelect.vue';
 import CreateSiteModal from '@/Components/Sites/CreateSiteModal.vue';
 import CrawlProgressModal from '@/Components/Sites/CrawlProgressModal.vue';
+import TestAiModal from '@/Components/Sites/TestAiModal.vue';
 import {
     GlobeAltIcon,
     PlusIcon,
@@ -14,6 +15,7 @@ import {
     Squares2X2Icon,
     CodeBracketIcon,
     BookOpenIcon,
+    SparklesIcon,
     PaintBrushIcon,
     ChatBubbleLeftRightIcon,
     ShieldCheckIcon,
@@ -52,6 +54,8 @@ const openMenuSiteId = ref(null);
 const showCreateModal = ref(false);
 const showCrawlModal = ref(false);
 const crawlSite = ref(null);
+const showTestAiModal = ref(false);
+const testAiSite = ref(null);
 
 const sortOptions = [
     { value: 'created_at', label: 'Newest' },
@@ -173,6 +177,12 @@ const openCrawlFor = (site) => {
     closeMenu();
     crawlSite.value = site;
     showCrawlModal.value = true;
+};
+
+const openTestAiFor = (site) => {
+    closeMenu();
+    testAiSite.value = site;
+    showTestAiModal.value = true;
 };
 
 const handleSiteCreated = ({ site, auto_crawl, redirect_url }) => {
@@ -394,6 +404,16 @@ const menuItemsFor = (site) => [
                                     <ArrowPathIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>Crawl / Re-crawl Now</span>
                                 </button>
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    @click="openTestAiFor(site)"
+                                    class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--color-primary-text)] transition hover:bg-[var(--color-primary-soft)]/70 dark:hover:bg-slate-700/80"
+                                >
+                                    <SparklesIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>Test AI</span>
+                                </button>
                             </div>
                         </Transition>
                     </div>
@@ -462,5 +482,11 @@ const menuItemsFor = (site) => [
         :show="showCrawlModal"
         :site="crawlSite"
         @close="showCrawlModal = false"
+    />
+
+    <TestAiModal
+        :show="showTestAiModal"
+        :site="testAiSite"
+        @close="showTestAiModal = false"
     />
 </template>

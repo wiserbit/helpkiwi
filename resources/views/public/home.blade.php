@@ -247,7 +247,7 @@
                                 <!-- Widget Footer -->
                                 <div class="flex items-center justify-between border-t border-slate-100 bg-white px-4 py-2.5 text-[11px] text-slate-400 dark:border-slate-800 dark:bg-slate-900">
                                     <span>Ask a question...</span>
-                                    <span class="font-medium text-slate-500 dark:text-slate-400">Powered by Help<span class="text-[var(--color-primary)]">Kiwi</span></span>
+                                    <span class="font-medium text-slate-500 dark:text-slate-400">Powered by Help<span class="text-[var(--color-primary)]">Kiwi</span> AI</span>
                                 </div>
                             </div>
 

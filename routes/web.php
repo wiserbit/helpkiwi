@@ -12,6 +12,7 @@ use App\Http\Controllers\Author\ConversationController;
 use App\Http\Controllers\Author\ConversationTeachController;
 use App\Http\Controllers\Author\DashboardController;
 use App\Http\Controllers\Author\KnowledgeBaseController;
+use App\Http\Controllers\Author\PlaygroundController;
 use App\Http\Controllers\Author\SiteController;
 use App\Http\Controllers\Author\SnippetController;
 use App\Http\Controllers\HelpController;
@@ -67,6 +68,9 @@ Route::prefix('author')->name('author.')->middleware(['auth'])->group(function (
         Route::patch('/sites/{site}/business-hours', [SiteController::class, 'updateBusinessHours'])->name('sites.business-hours.update');
 
         Route::get('/sites/{site}/knowledge', [KnowledgeBaseController::class, 'index'])->name('sites.knowledge');
+        Route::get('/sites/{site}/playground', [PlaygroundController::class, 'index'])->name('sites.playground');
+        Route::post('/sites/{site}/playground/chat', [PlaygroundController::class, 'chat'])->middleware('throttle:20,1')->name('sites.playground.chat');
+        Route::post('/sites/{site}/playground/teach', [PlaygroundController::class, 'teach'])->name('sites.playground.teach');
         Route::patch('/sites/{site}/schedule', [KnowledgeBaseController::class, 'updateSchedule'])->name('sites.schedule.update');
         Route::patch('/sites/{site}/exclusions', [KnowledgeBaseController::class, 'updateExclusions'])->name('sites.exclusions.update');
         Route::post('/sites/{site}/crawl', [KnowledgeBaseController::class, 'crawl'])->name('sites.crawl');

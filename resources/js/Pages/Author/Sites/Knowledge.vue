@@ -7,6 +7,7 @@ import ComboSelect from '@/Components/ComboSelect.vue';
 import Modal from '@/Components/Modal.vue';
 import HelpPopover from '@/Components/HelpPopover.vue';
 import CrawlProgressModal from '@/Components/Sites/CrawlProgressModal.vue';
+import TestAiModal from '@/Components/Sites/TestAiModal.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -56,6 +57,7 @@ const props = defineProps({
 });
 
 const showCrawlModal = ref(false);
+const showTestAiModal = ref(false);
 const previewPage = ref(null);
 const editingSnippetId = ref(null);
 
@@ -480,6 +482,14 @@ const saveExclusions = () => {
                     >
                         <ArrowPathIcon class="h-4 w-4" />
                         Crawl / Re-crawl Now
+                    </button>
+                    <button
+                        type="button"
+                        @click="showTestAiModal = true"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
+                    >
+                        <SparklesIcon class="h-4 w-4 text-[var(--color-primary)]" />
+                        Test AI
                     </button>
                 </div>
             </template>
@@ -958,6 +968,13 @@ const saveExclusions = () => {
             :site="site"
             :show-open-knowledge="false"
             @close="showCrawlModal = false"
+        />
+
+        <!-- Live Test AI Sandbox Modal -->
+        <TestAiModal
+            :show="showTestAiModal"
+            :site="site"
+            @close="showTestAiModal = false"
         />
 
         <!-- Add Specific URL Modal -->

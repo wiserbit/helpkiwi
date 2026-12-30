@@ -242,11 +242,27 @@ class HelpKiwiInstance {
         this.avatarEl = document.createElement('div');
         this.avatarEl.className = 'hb-avatar';
 
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'hb-title-wrap';
+
         this.titleEl = document.createElement('div');
         this.titleEl.className = 'hb-title';
 
+        const subEl = document.createElement('div');
+        subEl.className = 'hb-subtitle';
+        const dotEl = document.createElement('span');
+        dotEl.className = 'hb-ai-dot';
+        dotEl.setAttribute('aria-hidden', 'true');
+        const subText = document.createElement('span');
+        subText.textContent = 'AI Assistant';
+        subEl.appendChild(dotEl);
+        subEl.appendChild(subText);
+
+        titleWrap.appendChild(this.titleEl);
+        titleWrap.appendChild(subEl);
+
         headerInfo.appendChild(this.avatarEl);
-        headerInfo.appendChild(this.titleEl);
+        headerInfo.appendChild(titleWrap);
 
         const headerActions = document.createElement('div');
         headerActions.className = 'hb-header-actions';
@@ -333,7 +349,7 @@ class HelpKiwiInstance {
         badgeLink.href = 'https://helpkiwi.com';
         badgeLink.target = '_blank';
         badgeLink.rel = 'nofollow noopener noreferrer';
-        badgeLink.textContent = 'Powered by HelpKiwi';
+        badgeLink.textContent = 'Powered by HelpKiwi AI';
         this.badgeEl.appendChild(badgeLink);
 
         this.panel.appendChild(header);

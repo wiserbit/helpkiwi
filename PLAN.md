@@ -122,7 +122,23 @@ Follows the proven **Laravel + Vue 3 + Tailwind CSS** structure used across `Htm
 
 ---
 
-## 9. Next-Session Kickoff Prompt
+## 9. v2 Future Expansion Roadmap (Post-Launch Backlog)
+
+Intentionally deferred until after v1 beta validation and initial paying customers:
+
+- **Live human chat takeover:** Real-time agent console, human takeover & handback in the same visitor thread, online/offline agent presence (unlocks `/live-chat` and `/shared-inbox` SEO pages).
+- **WhatsApp & Telegram integration:** Connect the same site Knowledge Base to WhatsApp Business API and Telegram Bot webhooks.
+- **Public REST API & outbound webhooks:** Customer API tokens (Sanctum) for programmatic Knowledge Base sync, conversation exports, and real-time lead/unanswered webhooks.
+- **White-label agency plans:** Multi-client workspaces, custom widget script domains (`chat.agencydomain.com/widget.js`), and custom agency branding.
+- **Multiple assistants per website:** Separate assistant personas/knowledge scopes per URL section (e.g., Sales on `/pricing`, Technical Support on `/docs`).
+- **AI-triggered actions (Tool Calling):** Structured actions such as booking calendar appointments and looking up live order status via owner-configured API endpoints.
+- **E-commerce product recommendations:** Live Shopify / WooCommerce catalog sync and in-chat product cards.
+- **Tier 3 Hybrid Retrieval (RAG):** Chunked embeddings + keyword reranking via `KnowledgeContextStrategy` for `250K+` token enterprise documentation portals.
+- **Optional `[OFF_TOPIC]` prompt tag:** Separate off-topic/jailbreak refusals from real product knowledge gaps once initial rollout signal is collected.
+
+---
+
+## 10. Next-Session Kickoff Prompt
 
 When ready to start building in a new session, open `/Users/wiserbit/Code/HelpKiwi` and say:
 

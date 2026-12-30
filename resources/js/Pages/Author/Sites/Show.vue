@@ -5,12 +5,13 @@ import SiteTabs from '@/Components/SiteTabs.vue';
 import ComboSelect from '@/Components/ComboSelect.vue';
 import HelpPopover from '@/Components/HelpPopover.vue';
 import CrawlProgressModal from '@/Components/Sites/CrawlProgressModal.vue';
+import TestAiModal from '@/Components/Sites/TestAiModal.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowPathIcon, ClockIcon } from '@heroicons/vue/24/outline';
+import { ArrowPathIcon, ClockIcon, SparklesIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
     site: {
@@ -54,6 +55,7 @@ const props = defineProps({
 });
 
 const showCrawlModal = ref(false);
+const showTestAiModal = ref(false);
 const hoursSaved = ref(false);
 
 const dayLabels = [
@@ -134,14 +136,24 @@ const liveHoursBadge = computed(() => {
 
         <SiteTabs :site="site">
             <template #actions>
-                <button
-                    type="button"
-                    @click="showCrawlModal = true"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 dark:text-slate-950"
-                >
-                    <ArrowPathIcon class="h-4 w-4" />
-                    Crawl / Re-crawl Now
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        @click="showCrawlModal = true"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 dark:text-slate-950"
+                    >
+                        <ArrowPathIcon class="h-4 w-4" />
+                        Crawl / Re-crawl Now
+                    </button>
+                    <button
+                        type="button"
+                        @click="showTestAiModal = true"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
+                    >
+                        <SparklesIcon class="h-4 w-4 text-[var(--color-primary)]" />
+                        Test AI
+                    </button>
+                </div>
             </template>
         </SiteTabs>
 
@@ -373,6 +385,12 @@ const liveHoursBadge = computed(() => {
             :show="showCrawlModal"
             :site="site"
             @close="showCrawlModal = false"
+        />
+
+        <TestAiModal
+            :show="showTestAiModal"
+            :site="site"
+            @close="showTestAiModal = false"
         />
     </AuthenticatedLayout>
 </template>

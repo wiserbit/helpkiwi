@@ -26,4 +26,5 @@
 
 - [x] **GitHub Initial Commit & Push** — Push clean initial commit to `https://github.com/wiserbit/helpkiwi.git` (`main`) upon user confirmation
 - [ ] **Stage 2 Finalizer** — Google & GitHub Social Login, Google Workspace SMTP, PayPal-only Sandbox billing finalization, GA4 + ClickHouse analytics, Docker `compose.yaml` + `scripts/wake.sh` / `sleep.sh`, browser smoke rehearsal
-- [ ] **Stage 3 Publisher** — Production `Dockerfile`, dry-run deploy script, and GCP launch (only after explicit user confirmation)
+- [ ] **Stage 3 Publisher** — Production `Dockerfile`, dry-run deploy script, and GCP launch (Beta LIVE on `https://helpkiwi.com`!)
+- [ ] **Post-Launch v2 Expansion Backlog** — Live human chat takeover, WhatsApp & Telegram integration, Public REST API & webhooks, White-label agency plans, Multiple assistants per website, AI-triggered actions (booking / order status), E-commerce product recommendations, Tier 3 Hybrid RAG (`250K+` token portals), and optional `[OFF_TOPIC]` tagging (documented in `PLAN.md` §9)

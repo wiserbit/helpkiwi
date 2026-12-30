@@ -187,12 +187,37 @@ export function getWidgetStyles() {
   object-fit: cover;
 }
 
+.hb-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 .hb-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14.5px;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hb-subtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.2;
+  opacity: 0.88;
+}
+
+.hb-ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #bbf7d0;
+  flex-shrink: 0;
 }
 
 .hb-header-actions {
