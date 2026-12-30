@@ -50,6 +50,8 @@ class AiSettingsController extends Controller
             'temperature' => ['required', 'numeric', 'min:0', 'max:2'],
             'input_cost_per_1m' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'output_cost_per_1m' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'moderation_enabled' => ['nullable', 'boolean'],
+            'moderation_model' => ['nullable', 'string', 'max:80'],
         ]);
 
         $this->aiSettings->update($validated, $request->user());

@@ -43,6 +43,8 @@ return [
         'temperature' => (float) env('LLM_TEMPERATURE', 0.2),
         'input_cost_per_1m' => (float) env('LLM_INPUT_COST_PER_1M', 0.25),
         'output_cost_per_1m' => (float) env('LLM_OUTPUT_COST_PER_1M', 0.75),
+        'moderation_enabled' => filter_var(env('LLM_MODERATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'moderation_model' => env('LLM_MODERATION_MODEL', 'omni-moderation-latest'),
     ],
 
     'crawler' => [

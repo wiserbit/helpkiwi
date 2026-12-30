@@ -16,6 +16,8 @@ class AiSetting extends Model
         'temperature',
         'input_cost_per_1m',
         'output_cost_per_1m',
+        'moderation_enabled',
+        'moderation_model',
         'updated_by_user_id',
     ];
 
@@ -27,6 +29,7 @@ class AiSetting extends Model
             'temperature' => 'float',
             'input_cost_per_1m' => 'float',
             'output_cost_per_1m' => 'float',
+            'moderation_enabled' => 'boolean',
         ];
     }
 

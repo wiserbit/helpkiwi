@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\ContentModerationService;
 use App\Services\LlmProviderService;
 use App\Services\SiteCrawlerService;
 use App\Services\SsrfUrlValidator;
@@ -22,6 +23,7 @@ class DemoApiController extends Controller
         protected SsrfUrlValidator $ssrf,
         protected SiteCrawlerService $crawler,
         protected LlmProviderService $llm,
+        protected ContentModerationService $moderation,
     ) {}
 
     public function crawl(Request $request): JsonResponse
@@ -81,6 +83,14 @@ class DemoApiController extends Controller
             return response()->json([
                 'message' => 'Demo session expired or not found.',
             ], 404);
+        }
+
+        if ($this->moderation->check($validated['message'])['flagged']) {
+            return response()->json([
+                'reply' => ContentModerationService::REFUSAL_MESSAGE,
+                'unanswered' => false,
+                'moderated' => true,
+            ]);
         }
 
         $result = $this->llm->chatForDemo(

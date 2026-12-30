@@ -135,6 +135,15 @@ class AiSettingsService
             ? (float) $record->output_cost_per_1m
             : (float) config('helpkiwi.llm.output_cost_per_1m', 0.75);
 
+        $moderationEnabled = ($record !== null && $record->moderation_enabled !== null)
+            ? (bool) $record->moderation_enabled
+            : (bool) config('helpkiwi.llm.moderation_enabled', true);
+
+        $configModModel = trim((string) config('helpkiwi.llm.moderation_model', ContentModerationService::DEFAULT_MODEL));
+        $moderationModel = ($record !== null && is_string($record->moderation_model) && trim($record->moderation_model) !== '')
+            ? trim($record->moderation_model)
+            : ($configModModel !== '' ? $configModModel : ContentModerationService::DEFAULT_MODEL);
+
         $updatedBy = $record?->updatedBy
             ? [
                 'id' => $record->updatedBy->id,
@@ -154,6 +163,8 @@ class AiSettingsService
             'temperature' => $temperature,
             'input_cost_per_1m' => $inputCostPer1m,
             'output_cost_per_1m' => $outputCostPer1m,
+            'moderation_enabled' => $moderationEnabled,
+            'moderation_model' => $moderationModel,
             'credentials_configured' => $apiKey !== '',
             'updated_at' => $record?->updated_at?->toIso8601String(),
             'updated_by' => $updatedBy,
@@ -211,6 +222,18 @@ class AiSettingsService
         if (array_key_exists('output_cost_per_1m', $data)) {
             $record->output_cost_per_1m = ($data['output_cost_per_1m'] !== null && $data['output_cost_per_1m'] !== '')
                 ? (float) $data['output_cost_per_1m']
+                : null;
+        }
+
+        if (array_key_exists('moderation_enabled', $data)) {
+            $record->moderation_enabled = $data['moderation_enabled'] !== null
+                ? (bool) $data['moderation_enabled']
+                : null;
+        }
+
+        if (array_key_exists('moderation_model', $data)) {
+            $record->moderation_model = isset($data['moderation_model']) && trim((string) $data['moderation_model']) !== ''
+                ? trim((string) $data['moderation_model'])
                 : null;
         }
 

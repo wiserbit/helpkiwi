@@ -23,6 +23,10 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    moderationEnabled: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const domainsForm = useForm({
@@ -124,6 +128,27 @@ const regenerateKey = () => {
                                 <dt class="text-slate-500 dark:text-slate-400">Monthly account quota</dt>
                                 <dd class="font-semibold text-slate-900 dark:text-slate-100">
                                     {{ quota.replies_used.toLocaleString() }} / {{ quota.max_replies_per_month.toLocaleString() }} replies
+                                </dd>
+                            </div>
+                            <div class="flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400">Auto content moderation</dt>
+                                <dd>
+                                    <span
+                                        class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                        :class="
+                                            moderationEnabled
+                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                        "
+                                    >
+                                        {{ moderationEnabled ? 'Active (Global)' : 'Disabled' }}
+                                    </span>
+                                </dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500 dark:text-slate-400">Blocked harmful messages</dt>
+                                <dd class="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                                    {{ (site.moderated_messages_count ?? 0).toLocaleString() }}
                                 </dd>
                             </div>
                         </dl>

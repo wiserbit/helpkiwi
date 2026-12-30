@@ -10,6 +10,7 @@ use App\Models\Message;
 use App\Models\Site;
 use App\Models\UsageMonthly;
 use App\Services\BusinessHoursService;
+use App\Services\ContentModerationService;
 use App\Services\LlmProviderService;
 use App\Services\OriginWhitelistService;
 use App\Services\PlanQuotaService;
@@ -28,6 +29,7 @@ class WidgetApiController extends Controller
         protected LlmProviderService $llm,
         protected VisitorContextParser $visitorContext,
         protected BusinessHoursService $businessHours,
+        protected ContentModerationService $moderation,
     ) {}
 
     public function config(Request $request, string $siteKey): JsonResponse
@@ -84,6 +86,22 @@ class WidgetApiController extends Controller
             'referrer' => ['nullable', 'string', 'max:2048'],
             'language' => ['nullable', 'string', 'max:40'],
         ]);
+
+        // Free OpenAI Moderation filter — blocks harmful/illegal prompts before LLM (0 quota used, no inbox noise)
+        $moderationResult = $this->moderation->check($validated['message']);
+        if ($moderationResult['flagged']) {
+            $site->increment('moderated_messages_count');
+
+            return response()->json([
+                'reply' => ContentModerationService::REFUSAL_MESSAGE,
+                'conversation_id' => $validated['conversation_id'] ?? null,
+                'message_id' => null,
+                'unanswered' => false,
+                'offer_handoff' => false,
+                'sources' => [],
+                'moderated' => true,
+            ]);
+        }
 
         $visitorName = isset($validated['visitor_name']) && trim($validated['visitor_name']) !== ''
             ? trim($validated['visitor_name'])

@@ -154,6 +154,7 @@ class SiteController extends Controller
                 'chat_per_minute' => 20,
                 'handoff_per_minute' => 5,
             ],
+            'moderationEnabled' => (bool) app(\App\Services\AiSettingsService::class)->resolved()['moderation_enabled'],
         ]);
     }
 

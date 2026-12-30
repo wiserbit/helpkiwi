@@ -35,6 +35,8 @@ const form = useForm({
     temperature: Number(props.settings.temperature ?? 0.2),
     input_cost_per_1m: Number(props.settings.input_cost_per_1m ?? 0.25),
     output_cost_per_1m: Number(props.settings.output_cost_per_1m ?? 0.75),
+    moderation_enabled: Boolean(props.settings.moderation_enabled ?? true),
+    moderation_model: props.settings.moderation_model || 'omni-moderation-latest',
 });
 
 const testing = ref(false);
@@ -350,6 +352,48 @@ const runConnectionTest = async () => {
                                 class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             />
                             <p v-if="form.errors.output_cost_per_1m" class="mt-1 text-xs text-red-600">{{ form.errors.output_cost_per_1m }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Auto Content Moderation -->
+                <div class="border-t border-slate-100 pt-5 dark:border-slate-800">
+                    <h4 class="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        Auto Content Moderation (Global Safety Filter)
+                    </h4>
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div class="flex items-center">
+                            <label class="inline-flex cursor-pointer items-start gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+                                <input
+                                    v-model="form.moderation_enabled"
+                                    type="checkbox"
+                                    class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
+                                />
+                                <span>
+                                    <span class="block font-semibold text-slate-900 dark:text-slate-100">Enable OpenAI Moderation Filter</span>
+                                    <span class="mt-0.5 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                                        Automatically blocks harmful, abusive, or illegal visitor prompts before they reach the LLM (free API, 0 quota used).
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <HelpPopover id="help-admin-ai-mod-model" title="Moderation Model">
+                                <template #heading>
+                                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                                        Moderation Model
+                                    </label>
+                                </template>
+                                OpenAI moderation endpoint model (<code class="font-mono">POST /v1/moderations</code>). Recommended default: <code class="font-mono">omni-moderation-latest</code>.
+                            </HelpPopover>
+                            <input
+                                v-model="form.moderation_model"
+                                type="text"
+                                placeholder="omni-moderation-latest"
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            />
+                            <p v-if="form.errors.moderation_model" class="mt-1 text-xs text-red-600">{{ form.errors.moderation_model }}</p>
                         </div>
                     </div>
                 </div>
