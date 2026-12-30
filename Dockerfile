@@ -1,16 +1,24 @@
-# Stage 1: Build Vite + standalone Shadow DOM public/widget.js
+# Stage 1: Install production PHP dependencies (needed by Vite for vendor/tightenco/ziggy)
+FROM composer:2 AS vendor
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --ignore-platform-reqs
+
+# Stage 2: Build Vite + standalone Shadow DOM public/widget.js
 FROM node:22-alpine AS frontend
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
+COPY --from=vendor /app/vendor/tightenco/ziggy /app/vendor/tightenco/ziggy
 COPY resources/ resources/
 COPY public/ public/
 COPY vite.config.js vite.widget.config.js tailwind.config.js postcss.config.js ./
 RUN npm run build
 
-# Stage 2: Production PHP-FPM + Nginx + Supervisor image for Google Cloud Run
+# Stage 3: Production PHP-FPM + Nginx + Supervisor image for Google Cloud Run
 FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache \
@@ -38,8 +46,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
-
+COPY --from=vendor /app/vendor /var/www/html/vendor
 COPY . .
 COPY --from=frontend /app/public/build /var/www/html/public/build
 COPY --from=frontend /app/public/widget.js /var/www/html/public/widget.js

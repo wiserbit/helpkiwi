@@ -16,11 +16,13 @@ SERVICE_NAME="${SERVICE_NAME:-helpkiwi-web}"
 REPO_NAME="${REPO_NAME:-helpkiwi}"
 IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)}"
 APPLY="${APPLY:-0}"
-CLOUDSQL_INSTANCE="${CLOUDSQL_INSTANCE:-}" # Optional (Stage 3): PROJECT_ID:REGION:INSTANCE
-VPC_NETWORK="${VPC_NETWORK:-default}"      # Beta Mode (Option 2): Direct VPC Egress to existing VM MariaDB
-VPC_SUBNET="${VPC_SUBNET:-default}"
-VPC_EGRESS="${VPC_EGRESS:-private-ranges-only}"
+SERVICE_ACCOUNT="${SERVICE_ACCOUNT:-helpkiwi-prod@${PROJECT_ID}.iam.gserviceaccount.com}"
+CLOUDSQL_INSTANCE="${CLOUDSQL_INSTANCE:-gitserver-1146:us-central1:wia-db}"
+APP_KEY_SECRET="${APP_KEY_SECRET:-helpkiwi-prod-app-key:latest}"
+DB_PASSWORD_SECRET="${DB_PASSWORD_SECRET:-helpkiwi-prod-db-password:latest}"
+LLM_API_KEY_SECRET="${LLM_API_KEY_SECRET:-helpkiwi-prod-llm-api-key:latest}"
 MAIL_PASSWORD_SECRET="${MAIL_PASSWORD_SECRET:-helpkiwi-prod-mail-password:latest}"
+RUN_MIGRATIONS="${RUN_MIGRATIONS:-false}"
 
 if [ -z "$PROJECT_ID" ]; then
     echo "ERROR: Set PROJECT_ID (e.g. PROJECT_ID=my-gcp-project ./deploy/deploy-cloudrun.sh)" >&2
@@ -42,6 +44,7 @@ DEPLOY_CMD=(
     --project "$PROJECT_ID"
     --region "$REGION"
     --image "$IMAGE_URI"
+    --service-account "$SERVICE_ACCOUNT"
     --platform managed
     --allow-unauthenticated
     --port 8080
@@ -51,18 +54,12 @@ DEPLOY_CMD=(
     --max-instances 10
     --concurrency 80
     --timeout 60
-    --set-env-vars "APP_ENV=production,APP_DEBUG=false,APP_URL=https://helpkiwi.com,APP_MODE=web,LOG_CHANNEL=stderr,CRAWLER_ALLOW_LOCAL=false,MAIL_MAILER=smtp,MAIL_HOST=smtp-relay.gmail.com,MAIL_PORT=587,MAIL_SCHEME=smtp,MAIL_USERNAME=admin@helpkiwi.com,MAIL_FROM_ADDRESS=notifications@helpkiwi.com,MAIL_FROM_NAME=HelpKiwi,SUPPORT_EMAIL=support@helpkiwi.com"
-    --set-secrets "MAIL_PASSWORD=${MAIL_PASSWORD_SECRET}"
+    --set-env-vars "APP_NAME=HelpKiwi,APP_ENV=production,APP_DEBUG=false,APP_URL=https://helpkiwi.com,APP_MODE=web,LOG_CHANNEL=stderr,DB_CONNECTION=mysql,DB_DATABASE=helpkiwi,DB_USERNAME=helpkiwi_app,DB_SOCKET=/cloudsql/${CLOUDSQL_INSTANCE},SESSION_DRIVER=database,SESSION_SECURE_COOKIE=true,CACHE_STORE=database,QUEUE_CONNECTION=database,LLM_BASE_URL=https://api.openai.com/v1,LLM_MODEL=gpt-6-luna,LLM_API_MODE=responses,LLM_PROMPT_CACHING=true,CRAWLER_ALLOW_LOCAL=false,MAIL_MAILER=smtp,MAIL_HOST=smtp-relay.gmail.com,MAIL_PORT=587,MAIL_SCHEME=smtp,MAIL_USERNAME=admin@helpkiwi.com,MAIL_FROM_ADDRESS=notifications@helpkiwi.com,MAIL_FROM_NAME=HelpKiwi,SUPPORT_EMAIL=support@helpkiwi.com,RUN_MIGRATIONS=${RUN_MIGRATIONS}"
+    --set-secrets "APP_KEY=${APP_KEY_SECRET},DB_PASSWORD=${DB_PASSWORD_SECRET},LLM_API_KEY=${LLM_API_KEY_SECRET},MAIL_PASSWORD=${MAIL_PASSWORD_SECRET}"
 )
 
 if [ -n "$CLOUDSQL_INSTANCE" ]; then
     DEPLOY_CMD+=(--add-cloudsql-instances "$CLOUDSQL_INSTANCE")
-elif [ -n "$VPC_NETWORK" ] && [ -n "$VPC_SUBNET" ]; then
-    DEPLOY_CMD+=(
-        --network "$VPC_NETWORK"
-        --subnet "$VPC_SUBNET"
-        --vpc-egress "$VPC_EGRESS"
-    )
 fi
 
 echo "============================================================"
