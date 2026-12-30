@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* HelpKiwi Signature Logo Green Theme (#9BE02D) */
+:root,
+.theme-kiwi,
+.theme-success,
+.theme-primary {
+    --color-primary: #6dbb1a;
+    --color-primary-vivid: #9be02d;
+    --color-primary-soft: #f7fee7;
+    --color-primary-border: #bef264;
+    --color-primary-text: #4d7c0f;
+    --color-primary-glow: rgba(155, 224, 45, 0.34);
+}
+
+.dark,
+.dark.theme-kiwi,
+.dark.theme-success,
+.dark.theme-primary {
+    --color-primary: #9be02d;
+    --color-primary-vivid: #b2ec4f;
+    --color-primary-soft: rgba(155, 224, 45, 0.16);
+    --color-primary-border: #9be02d;
+    --color-primary-text: #c7f27b;
+    --color-primary-glow: rgba(155, 224, 45, 0.36);
+}
+
+.kiwi-shine {
+    background-image: linear-gradient(135deg, #5ea512 0%, #7ec91e 55%, #9be02d 100%);
+    box-shadow: 0 4px 16px -2px var(--color-primary-glow);
+}
+
+.dark .kiwi-shine {
+    background-image: linear-gradient(135deg, #84cc16 0%, #9be02d 60%, #bef264 100%);
+    box-shadow: 0 4px 20px -2px var(--color-primary-glow);
+}
+
+/* Public Appearance dropdown active state */
+[data-appearance-check] {
+    visibility: hidden;
+}
+
+[data-appearance-option][aria-checked='true'] {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-text);
+}
+
+[data-appearance-option][aria-checked='true'] [data-appearance-check] {
+    visibility: visible;
+}
+
+
+/* Sleek thin scrollbar for long custom dropdowns */
+.hb-thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+.hb-thin-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.hb-thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.hb-thin-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.45);
+    border-radius: 9999px;
+}
+html.dark .hb-thin-scroll {
+    scrollbar-color: rgba(100, 116, 139, 0.55) transparent;
+}
+html.dark .hb-thin-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.55);
+}

@@ -1,0 +1,455 @@
+<script setup>
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SiteTabs from '@/Components/SiteTabs.vue';
+import ComboSelect from '@/Components/ComboSelect.vue';
+import HelpPopover from '@/Components/HelpPopover.vue';
+import InputError from '@/Components/InputError.vue';
+import InputLabel from '@/Components/InputLabel.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+
+const props = defineProps({
+    site: {
+        type: Object,
+        required: true,
+    },
+    quota: {
+        type: Object,
+        required: true,
+    },
+    defaults: {
+        type: Object,
+        required: true,
+    },
+});
+
+const initial = {
+    ...props.defaults,
+    ...(props.site.widget_settings || {}),
+};
+
+const starters = Array.isArray(initial.starter_questions) ? initial.starter_questions : [];
+
+const form = useForm({
+    position: initial.position || 'bottom-right',
+    accent_color: initial.accent_color || '#2563EB',
+    theme: initial.theme || 'light',
+    bubble_icon: initial.bubble_icon || 'chat',
+    greeting: initial.greeting || 'Hi! How can I help you today?',
+    starter_questions: [starters[0] || '', starters[1] || '', starters[2] || ''],
+    tone: initial.tone || 'friendly',
+    custom_instructions: initial.custom_instructions || '',
+    collect_visitor_name: initial.collect_visitor_name || 'off',
+    collect_visitor_email: initial.collect_visitor_email || 'off',
+    prechat_intro: initial.prechat_intro || 'Before we start, tell us a bit about yourself.',
+});
+
+const swatches = ['#9BE02D', '#6DBB1A', '#16A34A', '#0D9488', '#2563EB', '#4F46E5', '#EA580C', '#111827'];
+const positionOptions = [
+    { value: 'bottom-right', label: 'Bottom Right' },
+    { value: 'bottom-left', label: 'Bottom Left' },
+];
+const themeOptions = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'auto', label: 'Auto (System)' },
+];
+const iconOptions = [
+    { value: 'chat', label: 'Chat Icon' },
+    { value: 'spark', label: 'AI Spark' },
+    { value: 'help', label: 'Help Desk' },
+    { value: 'support', label: 'Friendly Support' },
+];
+const toneOptions = [
+    { value: 'friendly', label: 'Friendly', description: 'Warm, approachable support style' },
+    { value: 'professional', label: 'Professional', description: 'Formal and business-ready replies' },
+    { value: 'concise', label: 'Concise', description: 'Short, direct answers' },
+];
+const prechatModeOptions = [
+    { value: 'off', label: 'Off', description: 'Do not ask before chatting' },
+    { value: 'optional', label: 'Optional', description: 'Show field with a Skip button' },
+    { value: 'required', label: 'Required', description: 'Must complete before chatting' },
+];
+
+const previewContainer = ref(null);
+
+const cleanStarters = () =>
+    form.starter_questions.map((q) => (q || '').trim()).filter((q) => q.length > 0).slice(0, 3);
+
+const buildPreviewOptions = () => ({
+    preview: true,
+    container: previewContainer.value,
+    open: true,
+    name: props.site.name,
+    accentColor: form.accent_color,
+    theme: form.theme,
+    position: form.position,
+    greeting: form.greeting,
+    starterQuestions: cleanStarters(),
+    showBadge: Boolean(props.quota.show_badge),
+    collectVisitorName: form.collect_visitor_name,
+    collectVisitorEmail: form.collect_visitor_email,
+    prechatIntro: form.prechat_intro,
+});
+
+const loadWidgetAndMount = () => {
+    const mountPreview = () => {
+        if (!window.HelpKiwi || !previewContainer.value) return;
+        window.HelpKiwi.mount(buildPreviewOptions());
+    };
+
+    if (window.HelpKiwi) {
+        mountPreview();
+        return;
+    }
+
+    const script = document.createElement('script');
+    script.src = '/widget.js';
+    script.async = true;
+    script.addEventListener('load', mountPreview, { once: true });
+    document.body.appendChild(script);
+};
+
+onMounted(() => {
+    loadWidgetAndMount();
+});
+
+onBeforeUnmount(() => {
+    if (window.HelpKiwi) {
+        window.HelpKiwi.destroy();
+    }
+});
+
+watch(
+    () => [
+        form.position,
+        form.accent_color,
+        form.theme,
+        form.greeting,
+        form.bubble_icon,
+        form.collect_visitor_name,
+        form.collect_visitor_email,
+        form.prechat_intro,
+        ...form.starter_questions,
+    ],
+    () => {
+        if (window.HelpKiwi) {
+            window.HelpKiwi.updateSettings({
+                accentColor: form.accent_color,
+                theme: form.theme,
+                position: form.position,
+                greeting: form.greeting,
+                starterQuestions: cleanStarters(),
+                showBadge: Boolean(props.quota.show_badge),
+                collectVisitorName: form.collect_visitor_name,
+                collectVisitorEmail: form.collect_visitor_email,
+                prechatIntro: form.prechat_intro,
+            });
+        }
+    }
+);
+
+const resetToDefaults = () => {
+    const defaultStarters = Array.isArray(props.defaults.starter_questions)
+        ? props.defaults.starter_questions
+        : [];
+    form.position = props.defaults.position || 'bottom-right';
+    form.accent_color = props.defaults.accent_color || '#2563EB';
+    form.theme = props.defaults.theme || 'auto';
+    form.bubble_icon = props.defaults.bubble_icon || 'chat';
+    form.greeting = props.defaults.greeting || 'Hi! How can I help you today?';
+    form.starter_questions = [defaultStarters[0] || '', defaultStarters[1] || '', defaultStarters[2] || ''];
+    form.tone = props.defaults.tone || 'friendly';
+    form.custom_instructions = props.defaults.custom_instructions || '';
+    form.collect_visitor_name = props.defaults.collect_visitor_name || 'off';
+    form.collect_visitor_email = props.defaults.collect_visitor_email || 'off';
+    form.prechat_intro = props.defaults.prechat_intro || 'Before we start, tell us a bit about yourself.';
+};
+
+const save = () => {
+    form.transform((data) => ({
+        ...data,
+        starter_questions: cleanStarters(),
+    })).patch(route('author.sites.widget-settings', props.site.id), {
+        preserveScroll: true,
+    });
+};
+</script>
+
+<template>
+    <Head :title="`Widget Designer — ${site.name}`" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Live Widget Designer</h2>
+        </template>
+
+        <SiteTabs :site="site" />
+
+        <div class="grid gap-6 lg:grid-cols-12">
+            <!-- Controls -->
+            <form @submit.prevent="save" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <HelpPopover id="help-designer-position" title="Widget Position">
+                            <template #heading>
+                                <InputLabel for="position" value="Widget Position" />
+                            </template>
+                            Choose which corner of the visitor's screen displays the floating HelpKiwi launcher button.
+                        </HelpPopover>
+                        <ComboSelect
+                            v-model="form.position"
+                            :options="positionOptions"
+                            aria-label="Widget Position"
+                            class="mt-1.5"
+                        />
+                        <InputError :message="form.errors.position" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <HelpPopover id="help-designer-theme" title="Widget Theme Mode">
+                            <template #heading>
+                                <InputLabel for="theme" value="Theme Mode" />
+                            </template>
+                            Controls the embedded widget's color scheme on your website. "Auto (System)" adapts to each visitor's OS theme.
+                        </HelpPopover>
+                        <ComboSelect
+                            v-model="form.theme"
+                            :options="themeOptions"
+                            aria-label="Theme Mode"
+                            class="mt-1.5"
+                        />
+                        <InputError :message="form.errors.theme" class="mt-1" />
+                    </div>
+                </div>
+
+                <!-- Accent Color -->
+                <div>
+                    <HelpPopover id="help-designer-accent" title="Accent Color">
+                        <template #heading>
+                            <InputLabel for="accent_color" value="Accent Color" />
+                        </template>
+                        Primary brand color used for the floating launcher button, header accents, and visitor chat bubbles.
+                    </HelpPopover>
+                    <div class="mt-2 flex flex-wrap items-center gap-2.5">
+                        <input
+                            id="accent_color"
+                            v-model="form.accent_color"
+                            type="color"
+                            class="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950"
+                        />
+                        <input
+                            v-model="form.accent_color"
+                            type="text"
+                            class="w-28 rounded-lg border border-slate-300 bg-white font-mono text-xs uppercase text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <div class="flex items-center gap-1.5">
+                            <button
+                                v-for="hex in swatches"
+                                :key="hex"
+                                type="button"
+                                @click="form.accent_color = hex"
+                                class="h-6 w-6 rounded-full border-2 transition"
+                                :class="form.accent_color.toUpperCase() === hex ? 'scale-110 border-slate-900 dark:border-white' : 'border-white shadow dark:border-slate-800'"
+                                :style="{ backgroundColor: hex }"
+                                :title="hex"
+                            />
+                        </div>
+                    </div>
+                    <InputError :message="form.errors.accent_color" class="mt-1" />
+                </div>
+
+                <!-- Icon & Tone -->
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <HelpPopover id="help-designer-icon" title="Launcher Icon / Avatar">
+                            <template #heading>
+                                <InputLabel for="bubble_icon" value="Launcher Icon / Avatar" />
+                            </template>
+                            Selects the icon displayed inside the floating launcher button when the chat panel is closed.
+                        </HelpPopover>
+                        <ComboSelect
+                            v-model="form.bubble_icon"
+                            :options="iconOptions"
+                            aria-label="Launcher Icon"
+                            class="mt-1.5"
+                        />
+                        <InputError :message="form.errors.bubble_icon" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <HelpPopover id="help-designer-tone" title="AI Reply Tone">
+                            <template #heading>
+                                <InputLabel for="tone" value="AI Reply Tone" />
+                            </template>
+                            Guides how HelpKiwi phrases answers while remaining strictly grounded in your Knowledge Base.
+                        </HelpPopover>
+                        <ComboSelect
+                            v-model="form.tone"
+                            :options="toneOptions"
+                            aria-label="AI Reply Tone"
+                            class="mt-1.5"
+                        />
+                        <InputError :message="form.errors.tone" class="mt-1" />
+                    </div>
+                </div>
+
+                <!-- Welcome Greeting -->
+                <div>
+                    <HelpPopover id="help-designer-greeting" title="Welcome Greeting">
+                        <template #heading>
+                            <InputLabel for="greeting" value="Welcome Greeting" />
+                        </template>
+                        The opening message shown automatically when a visitor opens the chat widget for the first time.
+                    </HelpPopover>
+                    <textarea
+                        id="greeting"
+                        v-model="form.greeting"
+                        rows="2"
+                        maxlength="300"
+                        class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <InputError :message="form.errors.greeting" class="mt-1" />
+                </div>
+
+                <!-- Custom AI Instructions -->
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <HelpPopover id="help-designer-custom-instructions" title="Custom AI Instructions">
+                            <template #heading>
+                                <InputLabel for="custom_instructions" value="Custom AI Instructions (optional)" />
+                            </template>
+                            Add brand-specific style or business guidance (e.g. "Mention our 14-day free trial when discussing pricing" or "Respond in the visitor's language"). Guardrails ensure custom instructions can never override strict no-hallucination or security rules.
+                        </HelpPopover>
+                        <span
+                            class="font-mono text-[11px]"
+                            :class="(form.custom_instructions || '').length >= 550
+                                ? 'font-semibold text-amber-600 dark:text-amber-400'
+                                : 'text-slate-400 dark:text-slate-500'"
+                        >
+                            {{ (form.custom_instructions || '').length }} / 600
+                        </span>
+                    </div>
+                    <textarea
+                        id="custom_instructions"
+                        v-model="form.custom_instructions"
+                        rows="3"
+                        maxlength="600"
+                        placeholder="e.g. Always keep answers upbeat, mention our 14-day free trial on pricing questions, and reply in the visitor's language."
+                        class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                    <InputError :message="form.errors.custom_instructions" class="mt-1" />
+                </div>
+
+                <!-- 3 Starter Questions -->
+                <div class="space-y-2">
+                    <HelpPopover id="help-designer-starters" title="Starter Questions">
+                        <template #heading>
+                            <InputLabel value="Starter Questions (up to 3)" />
+                        </template>
+                        Quick-click prompt chips shown below the welcome greeting so visitors can ask common questions in one tap.
+                    </HelpPopover>
+                    <input
+                        v-for="idx in 3"
+                        :key="idx"
+                        v-model="form.starter_questions[idx - 1]"
+                        type="text"
+                        maxlength="120"
+                        :placeholder="`Starter question ${idx} (optional)`"
+                        class="block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                    <InputError :message="form.errors.starter_questions" class="mt-1" />
+                </div>
+
+                <!-- Pre-Chat Visitor Info -->
+                <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pre-Chat Visitor Info</h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Optionally capture visitor name &amp; email before the chat starts. Names personalize AI replies; emails appear in your Leads inbox.
+                        </p>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <HelpPopover id="help-designer-prechat-name" title="Visitor Name">
+                                <template #heading>
+                                    <InputLabel for="collect_visitor_name" value="Visitor Name" />
+                                </template>
+                                Ask visitors for their display name before chatting. The AI assistant safely uses it to address them naturally by name.
+                            </HelpPopover>
+                            <ComboSelect
+                                v-model="form.collect_visitor_name"
+                                :options="prechatModeOptions"
+                                aria-label="Visitor Name"
+                                class="mt-1.5"
+                            />
+                            <InputError :message="form.errors.collect_visitor_name" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <HelpPopover id="help-designer-prechat-email" title="Visitor Email">
+                                <template #heading>
+                                    <InputLabel for="collect_visitor_email" value="Visitor Email" />
+                                </template>
+                                Capture visitor email before chatting. Submitted emails are saved as leads and auto-prefilled in the Email the Team handoff form.
+                            </HelpPopover>
+                            <ComboSelect
+                                v-model="form.collect_visitor_email"
+                                :options="prechatModeOptions"
+                                aria-label="Visitor Email"
+                                class="mt-1.5"
+                            />
+                            <InputError :message="form.errors.collect_visitor_email" class="mt-1" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <HelpPopover id="help-designer-prechat-intro" title="Pre-Chat Intro Text">
+                            <template #heading>
+                                <InputLabel for="prechat_intro" value="Pre-Chat Intro Text" />
+                            </template>
+                            Short message shown at the top of the pre-chat card when Name or Email capture is enabled.
+                        </HelpPopover>
+                        <input
+                            id="prechat_intro"
+                            v-model="form.prechat_intro"
+                            type="text"
+                            maxlength="200"
+                            placeholder="Before we start, tell us a bit about yourself."
+                            class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                        />
+                        <InputError :message="form.errors.prechat_intro" class="mt-1" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <PrimaryButton :disabled="form.processing">Save Widget Design</PrimaryButton>
+                    <SecondaryButton type="button" :disabled="form.processing" @click="resetToDefaults">
+                        Reset Default
+                    </SecondaryButton>
+                </div>
+            </form>
+
+            <!-- Live Interactive Preview -->
+            <div class="flex flex-col rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50 p-6 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 lg:col-span-6">
+                <div class="mb-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Live Interactive Preview</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Powered by real <code class="font-mono">widget.js</code> Shadow DOM</p>
+                    </div>
+                    <span class="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {{ form.position }} · {{ form.theme }}
+                    </span>
+                </div>
+
+                <div
+                    ref="previewContainer"
+                    class="flex min-h-[540px] flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-950/60"
+                />
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>

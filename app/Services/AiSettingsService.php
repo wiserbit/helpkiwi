@@ -1,0 +1,221 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AiSetting;
+use App\Models\User;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
+
+class AiSettingsService
+{
+    public const API_MODE_RESPONSES = 'responses';
+
+    public const API_MODE_CHAT_COMPLETIONS = 'chat_completions';
+
+    public const VALID_API_MODES = [
+        self::API_MODE_RESPONSES,
+        self::API_MODE_CHAT_COMPLETIONS,
+    ];
+
+    /**
+     * Preset model catalog shown in /admin/ai-settings.
+     *
+     * @return list<array{id: string, label: string, api_mode: string, description: string, recommended: bool}>
+     */
+    public function presetModels(): array
+    {
+        return [
+            [
+                'id' => 'gpt-6-luna',
+                'label' => 'Luna 6 (gpt-6-luna)',
+                'api_mode' => self::API_MODE_RESPONSES,
+                'description' => 'Fast, high-accuracy Responses API model (recommended default).',
+                'recommended' => true,
+            ],
+            [
+                'id' => 'gpt-5.4-mini',
+                'label' => 'GPT-5.4 Mini (gpt-5.4-mini)',
+                'api_mode' => self::API_MODE_RESPONSES,
+                'description' => 'Balanced speed and reasoning via OpenAI Responses API.',
+                'recommended' => false,
+            ],
+            [
+                'id' => 'gpt-4o-mini',
+                'label' => 'GPT-4o Mini (gpt-4o-mini)',
+                'api_mode' => self::API_MODE_CHAT_COMPLETIONS,
+                'description' => 'Classic cost-effective Chat Completions model.',
+                'recommended' => false,
+            ],
+            [
+                'id' => 'gpt-4.1-mini',
+                'label' => 'GPT-4.1 Mini (gpt-4.1-mini)',
+                'api_mode' => self::API_MODE_RESPONSES,
+                'description' => 'Fast instruction-following model supporting Responses API.',
+                'recommended' => false,
+            ],
+        ];
+    }
+
+    public function currentRecord(): ?AiSetting
+    {
+        try {
+            if (! Schema::hasTable('ai_settings')) {
+                return null;
+            }
+
+            return AiSetting::query()
+                ->with('updatedBy:id,name,email')
+                ->orderBy('id')
+                ->first();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Resolve effective LLM settings (DB overrides -> config('helpkiwi.llm') defaults).
+     *
+     * @return array{
+     *     model: string,
+     *     api_mode: string,
+     *     base_url: string,
+     *     api_key: string,
+     *     timeout: int,
+     *     prompt_caching: bool,
+     *     max_output_tokens: int,
+     *     temperature: float,
+     *     credentials_configured: bool,
+     *     updated_at: ?string,
+     *     updated_by: ?array{id: int, name: string, email: string}
+     * }
+     */
+    public function resolved(): array
+    {
+        $record = $this->currentRecord();
+
+        $configModel = trim((string) config('helpkiwi.llm.model', 'gpt-6-luna'));
+        $model = ($record !== null && is_string($record->model) && trim($record->model) !== '')
+            ? trim($record->model)
+            : ($configModel !== '' ? $configModel : 'gpt-6-luna');
+
+        $configMode = trim((string) config('helpkiwi.llm.api_mode', self::API_MODE_RESPONSES));
+        $rawMode = ($record !== null && is_string($record->api_mode) && trim($record->api_mode) !== '')
+            ? trim($record->api_mode)
+            : $configMode;
+        $apiMode = in_array($rawMode, self::VALID_API_MODES, true)
+            ? $rawMode
+            : self::API_MODE_RESPONSES;
+
+        $configBaseUrl = rtrim(trim((string) config('helpkiwi.llm.base_url', 'https://api.openai.com/v1')), '/');
+        $baseUrl = ($record !== null && is_string($record->base_url) && trim($record->base_url) !== '')
+            ? rtrim(trim($record->base_url), '/')
+            : ($configBaseUrl !== '' ? $configBaseUrl : 'https://api.openai.com/v1');
+
+        $apiKey = trim((string) config('helpkiwi.llm.api_key', ''));
+        $timeout = max(5, (int) config('helpkiwi.llm.timeout', 30));
+
+        $promptCaching = ($record !== null && $record->prompt_caching !== null)
+            ? (bool) $record->prompt_caching
+            : (bool) config('helpkiwi.llm.prompt_caching', true);
+
+        $maxOutputTokens = ($record !== null && $record->max_output_tokens !== null && $record->max_output_tokens > 0)
+            ? (int) $record->max_output_tokens
+            : max(100, (int) config('helpkiwi.llm.max_output_tokens', 800));
+
+        $temperature = ($record !== null && $record->temperature !== null)
+            ? (float) $record->temperature
+            : (float) config('helpkiwi.llm.temperature', 0.2);
+
+        $inputCostPer1m = ($record !== null && $record->input_cost_per_1m !== null)
+            ? (float) $record->input_cost_per_1m
+            : (float) config('helpkiwi.llm.input_cost_per_1m', 0.25);
+
+        $outputCostPer1m = ($record !== null && $record->output_cost_per_1m !== null)
+            ? (float) $record->output_cost_per_1m
+            : (float) config('helpkiwi.llm.output_cost_per_1m', 0.75);
+
+        $updatedBy = $record?->updatedBy
+            ? [
+                'id' => $record->updatedBy->id,
+                'name' => $record->updatedBy->name,
+                'email' => $record->updatedBy->email,
+            ]
+            : null;
+
+        return [
+            'model' => $model,
+            'api_mode' => $apiMode,
+            'base_url' => $baseUrl,
+            'api_key' => $apiKey,
+            'timeout' => $timeout,
+            'prompt_caching' => $promptCaching,
+            'max_output_tokens' => $maxOutputTokens,
+            'temperature' => $temperature,
+            'input_cost_per_1m' => $inputCostPer1m,
+            'output_cost_per_1m' => $outputCostPer1m,
+            'credentials_configured' => $apiKey !== '',
+            'updated_at' => $record?->updated_at?->toIso8601String(),
+            'updated_by' => $updatedBy,
+        ];
+    }
+
+    /**
+     * Safe version of resolved settings for Inertia/JSON responses (never includes api_key).
+     *
+     * @return array<string, mixed>
+     */
+    public function publicResolved(): array
+    {
+        $resolved = $this->resolved();
+        unset($resolved['api_key']);
+
+        return $resolved;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(array $data, ?User $actor = null): AiSetting
+    {
+        $record = AiSetting::query()->orderBy('id')->first() ?? new AiSetting;
+
+        $record->fill([
+            'model' => isset($data['model']) && trim((string) $data['model']) !== ''
+                ? trim((string) $data['model'])
+                : null,
+            'api_mode' => isset($data['api_mode']) && in_array($data['api_mode'], self::VALID_API_MODES, true)
+                ? $data['api_mode']
+                : null,
+            'base_url' => isset($data['base_url']) && trim((string) $data['base_url']) !== ''
+                ? rtrim(trim((string) $data['base_url']), '/')
+                : null,
+            'prompt_caching' => array_key_exists('prompt_caching', $data) && $data['prompt_caching'] !== null
+                ? (bool) $data['prompt_caching']
+                : null,
+            'max_output_tokens' => isset($data['max_output_tokens']) && $data['max_output_tokens'] !== ''
+                ? (int) $data['max_output_tokens']
+                : null,
+            'temperature' => isset($data['temperature']) && $data['temperature'] !== ''
+                ? (float) $data['temperature']
+                : null,
+            'updated_by_user_id' => $actor?->id,
+        ]);
+
+        if (array_key_exists('input_cost_per_1m', $data)) {
+            $record->input_cost_per_1m = ($data['input_cost_per_1m'] !== null && $data['input_cost_per_1m'] !== '')
+                ? (float) $data['input_cost_per_1m']
+                : null;
+        }
+
+        if (array_key_exists('output_cost_per_1m', $data)) {
+            $record->output_cost_per_1m = ($data['output_cost_per_1m'] !== null && $data['output_cost_per_1m'] !== '')
+                ? (float) $data['output_cost_per_1m']
+                : null;
+        }
+
+        $record->save();
+
+        return $record->fresh(['updatedBy:id,name,email']);
+    }
+}

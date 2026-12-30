@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+    <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0F172A"/>
+            <stop offset="55%" stop-color="#1E293B"/>
+            <stop offset="100%" stop-color="#052E16"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 140) rotate(135) scale(520 420)">
+            <stop offset="0%" stop-color="#22C55E" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#bg)"/>
+    <rect width="1200" height="630" fill="url(#glow)"/>
+
+    <!-- Subtle decorative grid dots -->
+    <g opacity="0.14" fill="#94A3B8">
+        <circle cx="960" cy="480" r="3"/><circle cx="1000" cy="480" r="3"/><circle cx="1040" cy="480" r="3"/><circle cx="1080" cy="480" r="3"/>
+        <circle cx="960" cy="520" r="3"/><circle cx="1000" cy="520" r="3"/><circle cx="1040" cy="520" r="3"/><circle cx="1080" cy="520" r="3"/>
+        <circle cx="960" cy="560" r="3"/><circle cx="1000" cy="560" r="3"/><circle cx="1040" cy="560" r="3"/><circle cx="1080" cy="560" r="3"/>
+    </g>
+
+    <!-- Brand mark + wordmark -->
+    <g transform="translate(88 96)">
+        <g transform="scale(1.125)">
+            <path fill="#9BE02D" d="M32 1A30 30 0 1 1 19.6 58.32L7.65 62.9Q4.12 64.23 5.44 60.65L9.6 50.96A30 30 0 0 1 32 1Z"/>
+            <ellipse cx="32" cy="31" rx="9.5" ry="8.25" fill="#fff"/>
+            <g fill="#101317">
+                <path transform="rotate(0 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(45 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(90 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(135 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(180 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(225 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(270 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+                <path transform="rotate(315 32 31)" d="M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z"/>
+            </g>
+        </g>
+
+        <text x="94" y="48" fill="#F8FAFC" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.02em">
+            Help<tspan fill="#9BE02D">Kiwi</tspan>
+        </text>
+    </g>
+
+    <!-- Headline -->
+    <text x="88" y="290" fill="#FFFFFF" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="60" font-weight="800" letter-spacing="-0.03em">
+        Add an AI chatbot to your website
+    </text>
+
+    <!-- Tagline -->
+    <text x="88" y="362" fill="#4ADE80" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.01em">
+        Smarter support. Happier customers.
+    </text>
+
+    <!-- Subcopy -->
+    <text x="88" y="424" fill="#CBD5E1" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="400">
+        1-line Shadow DOM embed · Under 15 KB gzipped · Source citations &amp; email handoff
+    </text>
+
+    <!-- Feature pills -->
+    <g transform="translate(88 492)" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="600">
+        <rect x="0" y="0" width="186" height="44" rx="22" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+        <text x="93" y="28" text-anchor="middle" fill="#E2E8F0">No-Hallucination AI</text>
+
+        <rect x="204" y="0" width="174" height="44" rx="22" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+        <text x="291" y="28" text-anchor="middle" fill="#E2E8F0">1-Click Teach</text>
+
+        <rect x="396" y="0" width="218" height="44" rx="22" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+        <text x="505" y="28" text-anchor="middle" fill="#E2E8F0">Free Plan Included</text>
+    </g>
+</svg>
