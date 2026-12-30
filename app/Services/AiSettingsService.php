@@ -144,6 +144,18 @@ class AiSettingsService
             ? trim($record->moderation_model)
             : ($configModModel !== '' ? $configModModel : ContentModerationService::DEFAULT_MODEL);
 
+        $markdownResponses = ($record !== null && $record->markdown_responses !== null)
+            ? (bool) $record->markdown_responses
+            : (bool) config('helpkiwi.llm.markdown_responses', true);
+
+        $blocklistEnabled = ($record !== null && $record->blocklist_enabled !== null)
+            ? (bool) $record->blocklist_enabled
+            : (bool) config('helpkiwi.llm.blocklist_enabled', true);
+
+        $blocklistWords = ($record !== null && $record->blocklist_words !== null)
+            ? (string) $record->blocklist_words
+            : (string) config('helpkiwi.llm.blocklist_words', '');
+
         $updatedBy = $record?->updatedBy
             ? [
                 'id' => $record->updatedBy->id,
@@ -165,6 +177,9 @@ class AiSettingsService
             'output_cost_per_1m' => $outputCostPer1m,
             'moderation_enabled' => $moderationEnabled,
             'moderation_model' => $moderationModel,
+            'markdown_responses' => $markdownResponses,
+            'blocklist_enabled' => $blocklistEnabled,
+            'blocklist_words' => $blocklistWords,
             'credentials_configured' => $apiKey !== '',
             'updated_at' => $record?->updated_at?->toIso8601String(),
             'updated_by' => $updatedBy,
@@ -235,6 +250,24 @@ class AiSettingsService
             $record->moderation_model = isset($data['moderation_model']) && trim((string) $data['moderation_model']) !== ''
                 ? trim((string) $data['moderation_model'])
                 : null;
+        }
+
+        if (array_key_exists('markdown_responses', $data)) {
+            $record->markdown_responses = $data['markdown_responses'] !== null
+                ? (bool) $data['markdown_responses']
+                : null;
+        }
+
+        if (array_key_exists('blocklist_enabled', $data)) {
+            $record->blocklist_enabled = $data['blocklist_enabled'] !== null
+                ? (bool) $data['blocklist_enabled']
+                : null;
+        }
+
+        if (array_key_exists('blocklist_words', $data)) {
+            $record->blocklist_words = $data['blocklist_words'] !== null
+                ? trim((string) $data['blocklist_words'])
+                : '';
         }
 
         $record->save();

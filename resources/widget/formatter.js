@@ -1,9 +1,13 @@
 const RTL_REGEX = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
 const INLINE_TOKEN_REGEX =
-    /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+)/g;
+    /`([^`\n]+)`|\*\*([^*\n]+)\*\*|(?<!\*)\*([^*\n]+)\*(?!\*)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+)/g;
 
 const TRAILING_PUNCT_REGEX = /[.,!?;:]+$/;
+const HEADING_REGEX = /^(#{1,4})\s+(.+)$/;
+const UL_ITEM_REGEX = /^\s*[-*•]\s+(.+)$/;
+const OL_ITEM_REGEX = /^\s*\d+[.)]\s+(.+)$/;
+const FENCE_REGEX = /^```/;
 
 /**
  * Detect text direction: returns 'rtl' if text contains Hebrew, Arabic,
@@ -58,7 +62,7 @@ function renderInlineLine(line, parent, doc) {
             parent.appendChild(doc.createTextNode(line.slice(lastIndex, match.index)));
         }
 
-        const [, codeText, boldText, linkLabel, linkHref, bareUrl] = match;
+        const [, codeText, boldText, italicText, linkLabel, linkHref, bareUrl] = match;
 
         if (codeText !== undefined) {
             const codeEl = doc.createElement('code');
@@ -68,6 +72,10 @@ function renderInlineLine(line, parent, doc) {
             const strongEl = doc.createElement('strong');
             strongEl.textContent = boldText;
             parent.appendChild(strongEl);
+        } else if (italicText !== undefined) {
+            const emEl = doc.createElement('em');
+            emEl.textContent = italicText;
+            parent.appendChild(emEl);
         } else if (linkLabel !== undefined && linkHref !== undefined) {
             const safeHref = isSafeHttpUrl(linkHref);
             if (safeHref) {
@@ -100,9 +108,10 @@ function renderInlineLine(line, parent, doc) {
 }
 
 /**
- * Strictly XSS-safe DOM renderer. Never uses innerHTML.
- * Supports paragraphs, line breaks, **bold**, `inline code`, and validated
- * http:// or https:// links. Everything else is escaped via textContent / Text nodes.
+ * Strictly XSS-safe DOM Markdown renderer. Never uses innerHTML.
+ * Supports headings (#..####), bullet lists (- / *), numbered lists (1.),
+ * fenced code blocks (```), paragraphs, line breaks, **bold**, *italic*,
+ * `inline code`, and validated http:// or https:// links.
  */
 export function renderSafeContent(text, doc = typeof document !== 'undefined' ? document : null) {
     if (!doc) {
@@ -119,16 +128,96 @@ export function renderSafeContent(text, doc = typeof document !== 'undefined' ? 
         return fragment;
     }
 
-    const paragraphs = normalized.split(/\n{2,}/);
-    for (const para of paragraphs) {
+    const lines = normalized.split('\n');
+    let i = 0;
+
+    while (i < lines.length) {
+        const line = lines[i];
+
+        if (!line.trim()) {
+            i++;
+            continue;
+        }
+
+        // Fenced code block
+        if (FENCE_REGEX.test(line.trim())) {
+            i++;
+            const codeLines = [];
+            while (i < lines.length && !FENCE_REGEX.test(lines[i].trim())) {
+                codeLines.push(lines[i]);
+                i++;
+            }
+            if (i < lines.length) {
+                i++;
+            }
+            const pre = doc.createElement('pre');
+            const code = doc.createElement('code');
+            code.textContent = codeLines.join('\n');
+            pre.appendChild(code);
+            fragment.appendChild(pre);
+            continue;
+        }
+
+        // Heading (#, ##, ###, ####)
+        const headingMatch = line.trim().match(HEADING_REGEX);
+        if (headingMatch) {
+            const level = headingMatch[1].length <= 2 ? 'h3' : 'h4';
+            const h = doc.createElement(level);
+            h.className = 'hb-md-h';
+            renderInlineLine(headingMatch[2].trim(), h, doc);
+            fragment.appendChild(h);
+            i++;
+            continue;
+        }
+
+        // Unordered bullet list (- / *)
+        if (UL_ITEM_REGEX.test(line)) {
+            const ul = doc.createElement('ul');
+            ul.className = 'hb-md-list';
+            while (i < lines.length && UL_ITEM_REGEX.test(lines[i])) {
+                const m = lines[i].match(UL_ITEM_REGEX);
+                const li = doc.createElement('li');
+                renderInlineLine(m[1], li, doc);
+                ul.appendChild(li);
+                i++;
+            }
+            fragment.appendChild(ul);
+            continue;
+        }
+
+        // Ordered numbered list (1. / 1))
+        if (OL_ITEM_REGEX.test(line)) {
+            const ol = doc.createElement('ol');
+            ol.className = 'hb-md-list';
+            while (i < lines.length && OL_ITEM_REGEX.test(lines[i])) {
+                const m = lines[i].match(OL_ITEM_REGEX);
+                const li = doc.createElement('li');
+                renderInlineLine(m[1], li, doc);
+                ol.appendChild(li);
+                i++;
+            }
+            fragment.appendChild(ol);
+            continue;
+        }
+
+        // Paragraph (consecutive non-block lines)
         const p = doc.createElement('p');
-        const lines = para.split('\n');
-        lines.forEach((line, idx) => {
-            if (idx > 0) {
+        let lineIdx = 0;
+        while (
+            i < lines.length &&
+            lines[i].trim() !== '' &&
+            !FENCE_REGEX.test(lines[i].trim()) &&
+            !HEADING_REGEX.test(lines[i].trim()) &&
+            !UL_ITEM_REGEX.test(lines[i]) &&
+            !OL_ITEM_REGEX.test(lines[i])
+        ) {
+            if (lineIdx > 0) {
                 p.appendChild(doc.createElement('br'));
             }
-            renderInlineLine(line, p, doc);
-        });
+            renderInlineLine(lines[i], p, doc);
+            lineIdx++;
+            i++;
+        }
         fragment.appendChild(p);
     }
 

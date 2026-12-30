@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import Modal from '@/Components/Modal.vue';
 import CountryFlag from '@/Components/CountryFlag.vue';
 import HelpPopover from '@/Components/HelpPopover.vue';
+import SafeMarkdown from '@/Components/SafeMarkdown.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
@@ -759,7 +760,8 @@ const deleteConversation = async () => {
                                             'max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm',
                                         ]"
                                     >
-                                        <div class="whitespace-pre-line">{{ msg.content }}</div>
+                                        <SafeMarkdown v-if="msg.role !== 'user'" :content="msg.content" />
+                                        <div v-else class="whitespace-pre-line">{{ msg.content }}</div>
 
                                         <div
                                             v-if="msg.role !== 'user' && Array.isArray(msg.sources) && msg.sources.length > 0"

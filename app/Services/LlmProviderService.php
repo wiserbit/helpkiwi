@@ -67,6 +67,7 @@ class LlmProviderService
             visitorName: $visitorName,
             customInstructions: $customInstructions,
             hasCandidateSources: $candidateSources !== [],
+            markdownResponses: (bool) ($settings['markdown_responses'] ?? true),
         );
 
         $allowedUrls = $site->knowledgePages()
@@ -262,12 +263,17 @@ class LlmProviderService
         ?string $visitorName = null,
         ?string $customInstructions = null,
         bool $hasCandidateSources = false,
+        bool $markdownResponses = true,
     ): array {
         $toneInstruction = match ($tone) {
             'professional' => 'Use a polished, clear, and professional tone.',
             'concise' => 'Keep answers ultra-brief, direct, and to the point (1–3 sentences whenever possible).',
             default => 'Use a warm, helpful, and friendly tone.',
         };
+
+        $formatInstruction = $markdownResponses
+            ? 'Format replies with clean, scannable Markdown when helpful (short paragraphs, `-` bullet lists, `1.` numbered steps, `**bold**` key terms, and `###` subheadings).'
+            : 'Respond in clean plain text only. Do NOT use Markdown formatting symbols such as `#`, `*`, `-` bullets, or backticks.';
 
         $citationRule = $hasCandidateSources
             ? "\n5. When your answer relies on one or more numbered knowledge pages (`[SOURCE 1]`, `[SOURCE 2]`, etc.), append `[SOURCES: 1, 2]` (listing only the exact source numbers used, up to 3) on its own line at the very end of your reply. Never invent source numbers or URLs. Omit `[SOURCES: ...]` if you replied with `[UNANSWERED]` or answered purely from Custom Q&A Snippets."
@@ -289,6 +295,7 @@ CUSTOM;
         $staticSystemPrompt = <<<PROMPT
 You are the AI support assistant for "{$siteName}".
 {$toneInstruction}
+{$formatInstruction}
 
 STRICT RULES:
 1. Answer ONLY using the Website Knowledge Base and Custom Q&A Snippets provided below.

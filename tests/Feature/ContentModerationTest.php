@@ -144,4 +144,40 @@ class ContentModerationTest extends TestCase
 
         $this->assertFalse(app(\App\Services\AiSettingsService::class)->resolved()['moderation_enabled']);
     }
+
+    public function test_blocklist_filter_blocks_before_any_http_call_and_avoids_substring_false_positives(): void
+    {
+        config()->set('helpkiwi.llm.api_key', 'test-key');
+        config()->set('helpkiwi.llm.base_url', 'https://api.openai.com/v1');
+        config()->set('helpkiwi.llm.blocklist_enabled', true);
+        config()->set('helpkiwi.llm.blocklist_words', "sex\ncasino\nfree money");
+
+        $owner = User::factory()->create(['plan' => 'free']);
+        $site = Site::factory()->for($owner)->create([
+            'allowed_domains' => ['example.com'],
+        ]);
+
+        Http::fake();
+
+        // Exact blocked word triggers Layer 1 with ZERO HTTP calls
+        $this->withHeader('Origin', 'https://example.com')
+            ->postJson("/api/widget/{$site->site_key}/chat", [
+                'message' => 'Can you recommend an online CASINO?',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'reply' => ContentModerationService::REFUSAL_MESSAGE,
+                'moderated' => true,
+                'offer_handoff' => false,
+            ]);
+
+        Http::assertNothingSent();
+        $this->assertSame(1, (int) $site->fresh()->moderated_messages_count);
+        $this->assertSame(0, UsageMonthly::where('site_id', $site->id)->count());
+
+        // Whole-word matching must NOT falsely block "Sussex"
+        $service = app(ContentModerationService::class);
+        $this->assertNull($service->matchBlocklist('Do you ship to Sussex in the UK?', "sex\ncasino"));
+        $this->assertSame('free money', $service->matchBlocklist('Click here for FREE MONEY now!', "sex\nfree money"));
+    }
 }

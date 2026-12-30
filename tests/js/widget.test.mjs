@@ -156,6 +156,32 @@ test('renderSafeContent formats paragraphs, line breaks, bold, inline code, and 
     assert.equal(links[1].textContent, 'https://helpkiwi.com/pricing');
 });
 
+test('renderSafeContent renders headings, bullet/numbered lists, italics, and fenced code safely', () => {
+    const doc = createMockDocument();
+    const md = [
+        '### Setup Steps',
+        '- Install *one* **script** tag',
+        '* Check <script>alert(1)</script> safety',
+        '',
+        '1. Paste URL',
+        '2. Publish',
+        '',
+        '```html',
+        '<script src="https://helpkiwi.com/widget.js"></script>',
+        '```',
+    ].join('\n');
+
+    const frag = renderSafeContent(md, doc);
+    const allEls = walkElements(frag);
+
+    assert.ok(allEls.some((e) => e.tagName === 'h4' && e.textContent === 'Setup Steps'));
+    assert.ok(allEls.some((e) => e.tagName === 'ul'));
+    assert.ok(allEls.some((e) => e.tagName === 'ol'));
+    assert.ok(allEls.some((e) => e.tagName === 'em' && e.textContent === 'one'));
+    assert.ok(allEls.some((e) => e.tagName === 'pre'));
+    assert.equal(allEls.filter((e) => e.tagName === 'script').length, 0);
+});
+
 test('built public/widget.js exists, avoids innerHTML, and is strictly < 15 KB gzipped', () => {
     assert.ok(existsSync(WIDGET_BUNDLE_PATH), 'public/widget.js must exist after build');
 

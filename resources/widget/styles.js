@@ -317,6 +317,40 @@ export function getWidgetStyles() {
   border-radius: 4px;
 }
 
+.hb-bubble pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--hb-code-bg);
+  overflow-x: auto;
+}
+
+.hb-bubble pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+}
+
+.hb-bubble .hb-md-h {
+  margin: 6px 0 3px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hb-bubble h3.hb-md-h { font-size: 14px; }
+.hb-bubble h4.hb-md-h { font-size: 13.5px; }
+.hb-bubble .hb-md-h:first-child { margin-top: 0; }
+
+.hb-bubble .hb-md-list {
+  margin: 4px 0 6px;
+  padding-inline-start: 18px;
+}
+
+.hb-bubble ul.hb-md-list { list-style-type: disc; }
+.hb-bubble ol.hb-md-list { list-style-type: decimal; }
+.hb-bubble .hb-md-list li { margin: 2px 0; }
+.hb-bubble .hb-md-list:last-child { margin-bottom: 0; }
+
 .hb-bubble a {
   color: inherit;
   text-decoration: underline;

@@ -30,6 +30,19 @@ class ContentModerationService
         }
 
         $settings = $this->aiSettings->resolved();
+
+        // Layer 1: 0ms programmatic Blocked Words Filter (whole-word Unicode boundaries, zero network calls)
+        if ($settings['blocklist_enabled'] ?? true) {
+            $matchedWord = $this->matchBlocklist($trimmed, (string) ($settings['blocklist_words'] ?? ''));
+            if ($matchedWord !== null) {
+                return [
+                    'flagged' => true,
+                    'categories' => ['blocklist'],
+                ];
+            }
+        }
+
+        // Layer 2: Free OpenAI Moderation API
         if (! ($settings['moderation_enabled'] ?? true)) {
             return ['flagged' => false, 'categories' => []];
         }
@@ -89,5 +102,32 @@ class ContentModerationService
 
             return ['flagged' => false, 'categories' => []];
         }
+    }
+
+    /**
+     * Match text against comma/newline-separated blocked words/phrases using
+     * Unicode word boundaries to prevent false positives (e.g. "Sussex" / "assistant").
+     */
+    public function matchBlocklist(string $text, string $rawWords): ?string
+    {
+        if (trim($rawWords) === '') {
+            return null;
+        }
+
+        $entries = preg_split('/[\r\n,]+/', $rawWords) ?: [];
+        foreach ($entries as $entry) {
+            $term = trim($entry);
+            if ($term === '') {
+                continue;
+            }
+
+            $escaped = preg_quote($term, '/');
+            $pattern = '/(?<![\p{L}\p{N}])'.$escaped.'(?![\p{L}\p{N}])/iu';
+            if (preg_match($pattern, $text) === 1) {
+                return $term;
+            }
+        }
+
+        return null;
     }
 }

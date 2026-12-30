@@ -4,6 +4,7 @@ import axios from 'axios';
 import { router } from '@inertiajs/vue3';
 import Modal from '@/Components/Modal.vue';
 import HelpPopover from '@/Components/HelpPopover.vue';
+import SafeMarkdown from '@/Components/SafeMarkdown.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -395,7 +396,8 @@ const submitTeach = async () => {
                                 'max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm',
                             ]"
                         >
-                            <div class="whitespace-pre-line">{{ msg.content }}</div>
+                            <SafeMarkdown v-if="msg.role !== 'user'" :content="msg.content" />
+                            <div v-else class="whitespace-pre-line">{{ msg.content }}</div>
 
                             <!-- Source Citations -->
                             <div

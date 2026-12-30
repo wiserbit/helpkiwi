@@ -52,6 +52,9 @@ class AiSettingsController extends Controller
             'output_cost_per_1m' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'moderation_enabled' => ['nullable', 'boolean'],
             'moderation_model' => ['nullable', 'string', 'max:80'],
+            'markdown_responses' => ['nullable', 'boolean'],
+            'blocklist_enabled' => ['nullable', 'boolean'],
+            'blocklist_words' => ['nullable', 'string', 'max:10000'],
         ]);
 
         $this->aiSettings->update($validated, $request->user());

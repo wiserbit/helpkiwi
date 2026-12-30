@@ -37,6 +37,9 @@ const form = useForm({
     output_cost_per_1m: Number(props.settings.output_cost_per_1m ?? 0.75),
     moderation_enabled: Boolean(props.settings.moderation_enabled ?? true),
     moderation_model: props.settings.moderation_model || 'omni-moderation-latest',
+    markdown_responses: Boolean(props.settings.markdown_responses ?? true),
+    blocklist_enabled: Boolean(props.settings.blocklist_enabled ?? true),
+    blocklist_words: props.settings.blocklist_words ?? '',
 });
 
 const testing = ref(false);
@@ -292,7 +295,7 @@ const runConnectionTest = async () => {
                         <p v-if="form.errors.temperature" class="mt-1 text-xs text-red-600">{{ form.errors.temperature }}</p>
                     </div>
 
-                    <div class="flex items-end pb-2">
+                    <div class="flex flex-col justify-end gap-2.5 pb-1">
                         <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
                             <input
                                 v-model="form.prompt_caching"
@@ -300,6 +303,14 @@ const runConnectionTest = async () => {
                                 class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
                             />
                             <span>Enable Prompt Caching</span>
+                        </label>
+                        <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <input
+                                v-model="form.markdown_responses"
+                                type="checkbox"
+                                class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
+                            />
+                            <span>Format AI Replies with Markdown</span>
                         </label>
                     </div>
                 </div>
@@ -394,6 +405,43 @@ const runConnectionTest = async () => {
                                 class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             />
                             <p v-if="form.errors.moderation_model" class="mt-1 text-xs text-red-600">{{ form.errors.moderation_model }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Layer 1: Programmatic Blocked Words Filter -->
+                    <div class="mt-5 grid gap-5 border-t border-dashed border-slate-200 pt-5 dark:border-slate-800 sm:grid-cols-2">
+                        <div class="flex items-start">
+                            <label class="inline-flex cursor-pointer items-start gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+                                <input
+                                    v-model="form.blocklist_enabled"
+                                    type="checkbox"
+                                    class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
+                                />
+                                <span>
+                                    <span class="block font-semibold text-slate-900 dark:text-slate-100">Enable Blocked Words Filter (Layer 1)</span>
+                                    <span class="mt-0.5 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                                        0ms programmatic keyword check running before OpenAI Moderation using whole-word matching (prevents false positives like "Sussex" or "assistant").
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <HelpPopover id="help-admin-ai-blocklist" title="Blocked Words / Phrases">
+                                <template #heading>
+                                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                                        Blocked Words / Phrases
+                                    </label>
+                                </template>
+                                Enter one word or phrase per line (or comma-separated). Case-insensitive whole-word matching runs instantly before calling OpenAI Moderation or the LLM.
+                            </HelpPopover>
+                            <textarea
+                                v-model="form.blocklist_words"
+                                rows="4"
+                                placeholder="porn&#10;sex&#10;casino&#10;gambling"
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            />
+                            <p v-if="form.errors.blocklist_words" class="mt-1 text-xs text-red-600">{{ form.errors.blocklist_words }}</p>
                         </div>
                     </div>
                 </div>

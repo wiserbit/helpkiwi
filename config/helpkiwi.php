@@ -45,6 +45,9 @@ return [
         'output_cost_per_1m' => (float) env('LLM_OUTPUT_COST_PER_1M', 0.75),
         'moderation_enabled' => filter_var(env('LLM_MODERATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'moderation_model' => env('LLM_MODERATION_MODEL', 'omni-moderation-latest'),
+        'markdown_responses' => filter_var(env('LLM_MARKDOWN_RESPONSES', true), FILTER_VALIDATE_BOOLEAN),
+        'blocklist_enabled' => filter_var(env('LLM_BLOCKLIST_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'blocklist_words' => env('LLM_BLOCKLIST_WORDS', "porn\nsex\nxxx\ncasino\ngambling\nbetting\nescort\nviagra"),
     ],
 
     'crawler' => [

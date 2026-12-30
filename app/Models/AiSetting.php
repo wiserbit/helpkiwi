@@ -18,6 +18,9 @@ class AiSetting extends Model
         'output_cost_per_1m',
         'moderation_enabled',
         'moderation_model',
+        'markdown_responses',
+        'blocklist_enabled',
+        'blocklist_words',
         'updated_by_user_id',
     ];
 
@@ -30,6 +33,8 @@ class AiSetting extends Model
             'input_cost_per_1m' => 'float',
             'output_cost_per_1m' => 'float',
             'moderation_enabled' => 'boolean',
+            'markdown_responses' => 'boolean',
+            'blocklist_enabled' => 'boolean',
         ];
     }
 
