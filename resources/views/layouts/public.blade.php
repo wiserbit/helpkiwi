@@ -287,7 +287,7 @@
         </div>
     </footer>
 
-    @if (!empty($embedLiveWidget) && !empty($liveSiteKey))
+    @if (!empty($liveSiteKey))
         <script src="/widget.js" data-site="{{ $liveSiteKey }}" async></script>
     @endif
 </body>

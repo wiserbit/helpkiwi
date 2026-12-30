@@ -40,6 +40,7 @@ const form = useForm({
     markdown_responses: Boolean(props.settings.markdown_responses ?? true),
     blocklist_enabled: Boolean(props.settings.blocklist_enabled ?? true),
     blocklist_words: props.settings.blocklist_words ?? '',
+    public_widget_site_key: props.settings.public_widget_site_key ?? '',
 });
 
 const testing = ref(false);
@@ -443,6 +444,25 @@ const runConnectionTest = async () => {
                             />
                             <p v-if="form.errors.blocklist_words" class="mt-1 text-xs text-red-600">{{ form.errors.blocklist_words }}</p>
                         </div>
+                    </div>
+
+                    <!-- HelpKiwi Public Website Widget Key -->
+                    <div class="mt-5 border-t border-dashed border-slate-200 pt-5 dark:border-slate-800">
+                        <HelpPopover id="help-admin-public-widget-key" title="HelpKiwi Public Website Widget Key">
+                            <template #heading>
+                                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                                    HelpKiwi Public Website Widget Key (optional)
+                                </label>
+                            </template>
+                            Create a normal HelpKiwi site in your dashboard (with <code class="font-mono">helpkiwi.com</code> in Allowed Domains) and paste its <code class="font-mono">hk_...</code> key here to embed your own live HelpKiwi assistant across all public pages. Leave blank to auto-detect an active HelpKiwi site.
+                        </HelpPopover>
+                        <input
+                            v-model="form.public_widget_site_key"
+                            type="text"
+                            placeholder="hk_xxxxxxxxxxxxxxxxxxxxxxxx"
+                            class="mt-1.5 w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <p v-if="form.errors.public_widget_site_key" class="mt-1 text-xs text-red-600">{{ form.errors.public_widget_site_key }}</p>
                     </div>
                 </div>
 

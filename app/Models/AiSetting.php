@@ -21,6 +21,7 @@ class AiSetting extends Model
         'markdown_responses',
         'blocklist_enabled',
         'blocklist_words',
+        'public_widget_site_key',
         'updated_by_user_id',
     ];
 

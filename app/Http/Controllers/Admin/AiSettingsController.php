@@ -55,6 +55,7 @@ class AiSettingsController extends Controller
             'markdown_responses' => ['nullable', 'boolean'],
             'blocklist_enabled' => ['nullable', 'boolean'],
             'blocklist_words' => ['nullable', 'string', 'max:10000'],
+            'public_widget_site_key' => ['nullable', 'string', 'max:64'],
         ]);
 
         $this->aiSettings->update($validated, $request->user());

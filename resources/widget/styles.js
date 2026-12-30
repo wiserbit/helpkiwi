@@ -718,14 +718,44 @@ export function getWidgetStyles() {
 }
 
 .hb-badge a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   color: var(--hb-text-muted);
   text-decoration: none;
   font-weight: 500;
+  transition: opacity 0.15s ease;
 }
 
 .hb-badge a:hover {
-  color: var(--hb-accent);
-  text-decoration: underline;
+  opacity: 0.9;
+  text-decoration: none;
+}
+
+.hb-badge-logo {
+  flex-shrink: 0;
+  display: block;
+}
+
+.hb-badge-brand {
+  font-weight: 700;
+  color: var(--hb-text);
+  letter-spacing: -0.01em;
+}
+
+.hb-badge-kiwi {
+  color: #6dbb1a;
+}
+
+.hb-root.hb-theme-dark .hb-badge-kiwi {
+  color: #9be02d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hb-root.hb-theme-auto .hb-badge-kiwi {
+    color: #9be02d;
+  }
 }
 
 .hb-hidden {

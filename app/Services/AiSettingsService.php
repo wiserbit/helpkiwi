@@ -156,6 +156,10 @@ class AiSettingsService
             ? (string) $record->blocklist_words
             : (string) config('helpkiwi.llm.blocklist_words', '');
 
+        $publicWidgetSiteKey = ($record !== null && is_string($record->public_widget_site_key) && trim($record->public_widget_site_key) !== '')
+            ? trim($record->public_widget_site_key)
+            : trim((string) config('helpkiwi.public_widget_site_key', ''));
+
         $updatedBy = $record?->updatedBy
             ? [
                 'id' => $record->updatedBy->id,
@@ -180,6 +184,7 @@ class AiSettingsService
             'markdown_responses' => $markdownResponses,
             'blocklist_enabled' => $blocklistEnabled,
             'blocklist_words' => $blocklistWords,
+            'public_widget_site_key' => $publicWidgetSiteKey !== '' ? $publicWidgetSiteKey : null,
             'credentials_configured' => $apiKey !== '',
             'updated_at' => $record?->updated_at?->toIso8601String(),
             'updated_by' => $updatedBy,
@@ -268,6 +273,11 @@ class AiSettingsService
             $record->blocklist_words = $data['blocklist_words'] !== null
                 ? trim((string) $data['blocklist_words'])
                 : '';
+        }
+
+        if (array_key_exists('public_widget_site_key', $data)) {
+            $val = trim((string) ($data['public_widget_site_key'] ?? ''));
+            $record->public_widget_site_key = $val !== '' ? $val : null;
         }
 
         $record->save();

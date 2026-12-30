@@ -214,6 +214,7 @@ class HelpKiwiInstance {
         target.appendChild(this.host);
 
         if (this.settings.siteKey && !this.settings.demoToken && !this.settings.preview) {
+            this.root.classList.add('hb-hidden');
             this._fetchConfig();
         }
     }
@@ -342,14 +343,53 @@ class HelpKiwiInstance {
         composer.appendChild(this.inputEl);
         composer.appendChild(this.sendBtn);
 
-        // Free-plan badge
+        // Free-plan badge (inline Kiwi Chat Bubble SVG + green "Kiwi" wordmark, zero innerHTML)
         this.badgeEl = document.createElement('div');
         this.badgeEl.className = 'hb-badge';
         const badgeLink = document.createElement('a');
         badgeLink.href = 'https://helpkiwi.com';
         badgeLink.target = '_blank';
         badgeLink.rel = 'nofollow noopener noreferrer';
-        badgeLink.textContent = 'Powered by HelpKiwi AI';
+
+        const kiwiLogo = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        kiwiLogo.setAttribute('viewBox', '0 0 64 64');
+        kiwiLogo.setAttribute('width', '14');
+        kiwiLogo.setAttribute('height', '14');
+        kiwiLogo.setAttribute('aria-hidden', 'true');
+        kiwiLogo.classList.add('hb-badge-logo');
+        const bodyPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        bodyPath.setAttribute('fill', '#9BE02D');
+        bodyPath.setAttribute('d', 'M32 1A30 30 0 1 1 19.6 58.32L7.65 62.9Q4.12 64.23 5.44 60.65L9.6 50.96A30 30 0 0 1 32 1Z');
+        const core = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        core.setAttribute('cx', '32');
+        core.setAttribute('cy', '31');
+        core.setAttribute('rx', '9.5');
+        core.setAttribute('ry', '8.25');
+        core.setAttribute('fill', '#fff');
+        const seedsG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        seedsG.setAttribute('fill', '#101317');
+        for (let deg = 0; deg < 360; deg += 45) {
+            const sp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            sp.setAttribute('transform', `rotate(${deg} 32 31)`);
+            sp.setAttribute('d', 'M28.3 11.8a3.7 3.7 0 1 1 7.4 0C35.7 13.95 33.28 19.4 32 19.4S28.3 13.95 28.3 11.8Z');
+            seedsG.appendChild(sp);
+        }
+        kiwiLogo.appendChild(bodyPath);
+        kiwiLogo.appendChild(core);
+        kiwiLogo.appendChild(seedsG);
+
+        const brandSpan = document.createElement('span');
+        brandSpan.className = 'hb-badge-brand';
+        brandSpan.appendChild(document.createTextNode('Help'));
+        const kiwiWord = document.createElement('span');
+        kiwiWord.className = 'hb-badge-kiwi';
+        kiwiWord.textContent = 'Kiwi';
+        brandSpan.appendChild(kiwiWord);
+
+        badgeLink.appendChild(kiwiLogo);
+        badgeLink.appendChild(document.createTextNode('Powered by '));
+        badgeLink.appendChild(brandSpan);
+        badgeLink.appendChild(document.createTextNode(' AI'));
         this.badgeEl.appendChild(badgeLink);
 
         this.panel.appendChild(header);
@@ -733,11 +773,17 @@ class HelpKiwiInstance {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
             });
+            if (res.status === 403 || res.status === 404) {
+                // Site is paused, deleted, or on an unauthorized domain — remove cleanly without flashing
+                this.destroy();
+                return;
+            }
             if (!res.ok) return;
             const data = await res.json();
             if (data && typeof data === 'object') {
                 this.updateSettings(data);
             }
+            this.root.classList.remove('hb-hidden');
         } catch {
             // Silently keep defaults if config endpoint is unreachable
         }

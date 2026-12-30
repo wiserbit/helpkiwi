@@ -21,8 +21,8 @@ const status = ref(props.filters.status || '');
 
 const statusOptions = [
     { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'paused', label: 'Paused' },
+    { value: 'active', label: 'Active', dotClass: 'bg-emerald-500' },
+    { value: 'paused', label: 'Paused', dotClass: 'bg-amber-500' },
 ];
 
 const applyFilters = () => {

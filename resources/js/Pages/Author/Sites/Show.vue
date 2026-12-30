@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SiteTabs from '@/Components/SiteTabs.vue';
+import Modal from '@/Components/Modal.vue';
 import ComboSelect from '@/Components/ComboSelect.vue';
 import HelpPopover from '@/Components/HelpPopover.vue';
 import CrawlProgressModal from '@/Components/Sites/CrawlProgressModal.vue';
@@ -9,9 +10,10 @@ import TestAiModal from '@/Components/Sites/TestAiModal.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowPathIcon, ClockIcon, SparklesIcon } from '@heroicons/vue/24/outline';
+import { ArrowPathIcon, ClockIcon, PencilSquareIcon, SparklesIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
     site: {
@@ -56,6 +58,7 @@ const props = defineProps({
 
 const showCrawlModal = ref(false);
 const showTestAiModal = ref(false);
+const showEditSettingsModal = ref(false);
 const hoursSaved = ref(false);
 
 const dayLabels = [
@@ -69,8 +72,18 @@ const dayLabels = [
 ];
 
 const statusOptions = [
-    { value: 'active', label: 'Active', description: 'Widget responds to visitors normally' },
-    { value: 'paused', label: 'Paused', description: 'Temporarily disables widget replies' },
+    {
+        value: 'active',
+        label: 'Active',
+        description: 'Widget responds to visitors normally',
+        dotClass: 'bg-emerald-500',
+    },
+    {
+        value: 'paused',
+        label: 'Paused',
+        description: 'Temporarily hides and disables the widget',
+        dotClass: 'bg-amber-500',
+    },
 ];
 
 const form = useForm({
@@ -80,8 +93,22 @@ const form = useForm({
     handoff_email: props.site.handoff_email || '',
 });
 
+const openEditSettings = () => {
+    form.name = props.site.name;
+    form.primary_url = props.site.primary_url;
+    form.status = props.site.status;
+    form.handoff_email = props.site.handoff_email || '';
+    form.clearErrors();
+    showEditSettingsModal.value = true;
+};
+
 const saveSettings = () => {
-    form.patch(route('author.sites.update', props.site.id));
+    form.patch(route('author.sites.update', props.site.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showEditSettingsModal.value = false;
+        },
+    });
 };
 
 const cloneDays = (days = {}) => {
@@ -180,59 +207,57 @@ const liveHoursBadge = computed(() => {
                 </div>
             </div>
 
-            <!-- General Settings -->
+            <!-- General Settings (Read-only summary card; edited via modal) -->
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">General Site Settings</h3>
-                <form @submit.prevent="saveSettings" class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <HelpPopover id="help-site-name" title="Site Name">
-                            <template #heading>
-                                <InputLabel for="site_name" value="Site Name" />
-                            </template>
-                            Display name shown in your dashboard and inside the HelpKiwi widget header.
-                        </HelpPopover>
-                        <TextInput id="site_name" v-model="form.name" type="text" class="mt-1 block w-full" required />
-                        <InputError :message="form.errors.name" class="mt-1" />
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">General Site Settings</h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Core website details, lead handoff destination, and live widget status.
+                        </p>
                     </div>
-                    <div>
-                        <HelpPopover id="help-site-url" title="Primary URL">
-                            <template #heading>
-                                <InputLabel for="site_url" value="Primary URL" />
-                            </template>
-                            The root URL HelpKiwi crawls (including its <code class="font-mono">/sitemap.xml</code> and internal links) when you click Crawl / Re-crawl Now.
-                        </HelpPopover>
-                        <TextInput id="site_url" v-model="form.primary_url" type="url" class="mt-1 block w-full" required />
-                        <InputError :message="form.errors.primary_url" class="mt-1" />
+                    <SecondaryButton type="button" @click="openEditSettings">
+                        <PencilSquareIcon class="mr-1.5 h-4 w-4" />
+                        Edit Settings
+                    </SecondaryButton>
+                </div>
+
+                <dl class="mt-5 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2">
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Site Name</dt>
+                        <dd class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ site.name }}</dd>
                     </div>
-                    <div>
-                        <HelpPopover id="help-site-handoff" title="Lead Handoff Email">
-                            <template #heading>
-                                <InputLabel for="handoff_email" value="Lead Handoff Email" />
-                            </template>
-                            Receives visitor contact requests along with a 3-bullet AI summary of their conversation.
-                        </HelpPopover>
-                        <TextInput id="handoff_email" v-model="form.handoff_email" type="email" class="mt-1 block w-full" />
-                        <InputError :message="form.errors.handoff_email" class="mt-1" />
+
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary URL</dt>
+                        <dd class="mt-1 truncate font-mono text-xs font-medium text-slate-800 dark:text-slate-200">{{ site.primary_url }}</dd>
                     </div>
-                    <div>
-                        <HelpPopover id="help-site-status" title="Widget Status">
-                            <template #heading>
-                                <InputLabel for="status" value="Widget Status" />
-                            </template>
-                            Set to <strong>Paused</strong> to temporarily stop the embedded widget from answering without removing the script tag.
-                        </HelpPopover>
-                        <ComboSelect
-                            v-model="form.status"
-                            :options="statusOptions"
-                            aria-label="Widget Status"
-                            class="mt-1"
-                        />
-                        <InputError :message="form.errors.status" class="mt-1" />
+
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lead Handoff Email</dt>
+                        <dd class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{{ site.handoff_email || 'Account default email' }}</dd>
                     </div>
-                    <div class="sm:col-span-2">
-                        <PrimaryButton :disabled="form.processing">Save Changes</PrimaryButton>
+
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Widget Status</dt>
+                        <dd class="mt-1">
+                            <span
+                                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize"
+                                :class="
+                                    site.status === 'active'
+                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                        : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                "
+                            >
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    :class="site.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'"
+                                />
+                                {{ site.status }}
+                            </span>
+                        </dd>
                     </div>
-                </form>
+                </dl>
             </div>
 
             <!-- Business Hours & Smart Handoff -->
@@ -392,5 +417,91 @@ const liveHoursBadge = computed(() => {
             :site="site"
             @close="showTestAiModal = false"
         />
+
+        <!-- Edit General Site Settings Modal -->
+        <Modal
+            :show="showEditSettingsModal"
+            :closeable="!form.processing"
+            :close-on-click-outside="false"
+            max-width="xl"
+            @close="showEditSettingsModal = false"
+        >
+            <div class="flex flex-col bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+                <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+                    <div>
+                        <h3 class="text-base font-semibold">Edit General Site Settings</h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Update site metadata, handoff email, or pause/activate the embedded widget.
+                        </p>
+                    </div>
+                    <button
+                        v-if="!form.processing"
+                        type="button"
+                        aria-label="Close modal"
+                        class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                        @click="showEditSettingsModal = false"
+                    >
+                        <XMarkIcon class="h-5 w-5" />
+                    </button>
+                </header>
+
+                <form id="edit-site-settings-form" @submit.prevent="saveSettings" class="grid gap-4 px-6 py-5 sm:grid-cols-2">
+                    <div>
+                        <HelpPopover id="help-site-name" title="Site Name">
+                            <template #heading>
+                                <InputLabel for="site_name" value="Site Name" />
+                            </template>
+                            Display name shown in your dashboard and inside the HelpKiwi widget header.
+                        </HelpPopover>
+                        <TextInput id="site_name" v-model="form.name" type="text" class="mt-1 block w-full" required />
+                        <InputError :message="form.errors.name" class="mt-1" />
+                    </div>
+                    <div>
+                        <HelpPopover id="help-site-url" title="Primary URL">
+                            <template #heading>
+                                <InputLabel for="site_url" value="Primary URL" />
+                            </template>
+                            The root URL HelpKiwi crawls (including its <code class="font-mono">/sitemap.xml</code> and internal links) when you click Crawl / Re-crawl Now.
+                        </HelpPopover>
+                        <TextInput id="site_url" v-model="form.primary_url" type="url" class="mt-1 block w-full" required />
+                        <InputError :message="form.errors.primary_url" class="mt-1" />
+                    </div>
+                    <div>
+                        <HelpPopover id="help-site-handoff" title="Lead Handoff Email">
+                            <template #heading>
+                                <InputLabel for="handoff_email" value="Lead Handoff Email" />
+                            </template>
+                            Receives visitor contact requests along with a 3-bullet AI summary of their conversation.
+                        </HelpPopover>
+                        <TextInput id="handoff_email" v-model="form.handoff_email" type="email" class="mt-1 block w-full" />
+                        <InputError :message="form.errors.handoff_email" class="mt-1" />
+                    </div>
+                    <div>
+                        <HelpPopover id="help-site-status" title="Widget Status">
+                            <template #heading>
+                                <InputLabel for="status" value="Widget Status" />
+                            </template>
+                            Set to <strong>Paused</strong> to immediately hide and disable the embedded widget without removing the script tag.
+                        </HelpPopover>
+                        <ComboSelect
+                            v-model="form.status"
+                            :options="statusOptions"
+                            aria-label="Widget Status"
+                            class="mt-1"
+                        />
+                        <InputError :message="form.errors.status" class="mt-1" />
+                    </div>
+                </form>
+
+                <footer class="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                    <SecondaryButton type="button" :disabled="form.processing" @click="showEditSettingsModal = false">
+                        Cancel
+                    </SecondaryButton>
+                    <PrimaryButton type="submit" form="edit-site-settings-form" :disabled="form.processing">
+                        {{ form.processing ? 'Saving…' : 'Save Changes' }}
+                    </PrimaryButton>
+                </footer>
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>

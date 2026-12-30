@@ -194,8 +194,8 @@ test('built public/widget.js exists, avoids innerHTML, and is strictly < 15 KB g
     assert.ok(text.includes('HelpKiwi'), 'public/widget.js must expose HelpKiwi API');
     assert.ok(text.includes('HelpBubble'), 'public/widget.js must keep HelpBubble alias');
     assert.ok(
-        text.includes('Powered by HelpKiwi'),
-        'public/widget.js must include Free-plan badge text'
+        text.includes('Powered by ') && text.includes('hb-badge-kiwi'),
+        'public/widget.js must include styled Free-plan badge'
     );
     assert.ok(
         gzipped.length < 15360,

@@ -338,7 +338,10 @@ class WidgetApiController extends Controller
         }
 
         if ($site->status !== 'active') {
-            return response()->json(['message' => 'Site widget is currently paused.'], 403);
+            return response()->json([
+                'message' => 'Site widget is currently paused.',
+                'paused' => true,
+            ], 403)->header('Cache-Control', 'no-store');
         }
 
         if (! $this->origins->isAllowed($site, $request)) {

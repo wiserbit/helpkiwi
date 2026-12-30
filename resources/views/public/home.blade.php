@@ -74,9 +74,9 @@
     <!-- Hero + Side-by-Side Widget Demonstration -->
     <section id="demo" class="relative overflow-hidden bg-gradient-to-b from-slate-100/80 via-white to-white pb-20 pt-14 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 sm:pt-20 lg:pb-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid gap-12 lg:grid-cols-[1.08fr_.92fr] lg:items-center">
+            <div class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <!-- Left: Headline + 10-Second Live URL Demo -->
-                <div class="text-left">
+                <div class="text-left lg:col-span-7">
                     <span class="inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 px-3.5 py-1 text-xs font-semibold text-white shadow-sm dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-100">
                         <span class="h-1.5 w-1.5 rounded-full bg-green-400"></span>
                         {{ $slogan }}
@@ -168,7 +168,7 @@
                 </div>
 
                 <!-- Right: Live Widget Demonstration Card -->
-                <div class="relative">
+                <div class="relative mx-auto w-full max-w-md lg:col-span-5 lg:ml-auto lg:mr-0">
                     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-24px_rgba(15,23,42,0.35)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
                         <!-- Mini Browser / Host Site Topbar -->
                         <div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/90 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/70">

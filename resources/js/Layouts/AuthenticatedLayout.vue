@@ -167,6 +167,12 @@ const isNavActive = (patterns) => patterns.some((pattern) => route().current(pat
                         </template>
 
                         <template #content>
+                            <DropdownLink v-if="user.is_admin" :href="route('admin.dashboard')">
+                                <span class="inline-flex items-center gap-2 font-semibold text-[var(--color-primary-text)]">
+                                    <ShieldCheckIcon class="h-4 w-4" />
+                                    Admin Panel
+                                </span>
+                            </DropdownLink>
                             <DropdownLink :href="route('author.plans.index')">Plans &amp; Billing</DropdownLink>
                             <DropdownLink :href="route('author.settings')">Settings</DropdownLink>
                             <DropdownLink :href="route('logout')" method="post" as="button">Log Out</DropdownLink>

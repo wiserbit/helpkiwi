@@ -153,6 +153,15 @@ class PublicSiteController extends Controller
 
     public static function resolvePublicWidgetSiteKey(): ?string
     {
+        try {
+            $fromAdmin = app(\App\Services\AiSettingsService::class)->resolved()['public_widget_site_key'] ?? null;
+            if (is_string($fromAdmin) && trim($fromAdmin) !== '') {
+                return trim($fromAdmin);
+            }
+        } catch (\Throwable) {
+            // Fall through to config / site lookup
+        }
+
         $configured = config('helpkiwi.public_widget_site_key');
         if (is_string($configured) && $configured !== '') {
             return $configured;
