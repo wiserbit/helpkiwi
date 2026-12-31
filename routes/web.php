@@ -88,6 +88,7 @@ Route::prefix('author')->name('author.')->middleware(['auth'])->group(function (
         Route::get('/sites/{site}/conversations', [ConversationController::class, 'index'])->name('sites.conversations');
         Route::post('/sites/{site}/conversations/{conversation}/teach', [ConversationTeachController::class, 'teach'])->name('sites.conversations.teach');
         Route::get('/sites/{site}/embed', [SiteController::class, 'embed'])->name('sites.embed');
+        Route::get('/sites/{site}/schedule', [SiteController::class, 'schedule'])->name('sites.schedule');
         Route::get('/sites/{site}/security', [SiteController::class, 'security'])->name('sites.security');
         Route::get('/sites/{site}/advanced', [SiteController::class, 'advanced'])->name('sites.advanced');
 

@@ -143,6 +143,20 @@ class SiteController extends Controller
         ]);
     }
 
+    public function schedule(Request $request, Site $site): Response
+    {
+        Gate::authorize('view', $site);
+
+        $normalizedHours = $this->businessHours->normalize($site->business_hours);
+
+        return Inertia::render('Author/Sites/Schedule', [
+            'site' => $site,
+            'businessHours' => $normalizedHours,
+            'businessHoursStatus' => $this->businessHours->evaluate($normalizedHours),
+            'timezoneOptions' => $this->businessHours->timezoneOptions($normalizedHours['timezone']),
+        ]);
+    }
+
     public function security(Request $request, Site $site): Response
     {
         Gate::authorize('view', $site);

@@ -12,8 +12,20 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowPathIcon, ClockIcon, PencilSquareIcon, SparklesIcon, XMarkIcon } from '@heroicons/vue/24/outline';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import {
+    ArrowPathIcon,
+    ArrowRightIcon,
+    BookOpenIcon,
+    ChatBubbleLeftRightIcon,
+    ClockIcon,
+    CodeBracketIcon,
+    PaintBrushIcon,
+    PencilSquareIcon,
+    ShieldCheckIcon,
+    SparklesIcon,
+    XMarkIcon,
+} from '@heroicons/vue/24/outline';
 
 const props = defineProps({
     site: {
@@ -59,17 +71,6 @@ const props = defineProps({
 const showCrawlModal = ref(false);
 const showTestAiModal = ref(false);
 const showEditSettingsModal = ref(false);
-const hoursSaved = ref(false);
-
-const dayLabels = [
-    { key: 'mon', label: 'Monday' },
-    { key: 'tue', label: 'Tuesday' },
-    { key: 'wed', label: 'Wednesday' },
-    { key: 'thu', label: 'Thursday' },
-    { key: 'fri', label: 'Friday' },
-    { key: 'sat', label: 'Saturday' },
-    { key: 'sun', label: 'Sunday' },
-];
 
 const statusOptions = [
     {
@@ -111,46 +112,86 @@ const saveSettings = () => {
     });
 };
 
-const cloneDays = (days = {}) => {
-    const out = {};
-    for (const d of dayLabels) {
-        const src = days[d.key] || { open: false, start: '09:00', end: '17:00' };
-        out[d.key] = {
-            open: Boolean(src.open),
-            start: src.start || '09:00',
-            end: src.end || '17:00',
+const liveHoursBadge = computed(() => {
+    if (!props.businessHoursStatus?.enabled) {
+        return {
+            label: '24/7 Always On',
+            classes: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+            dot: 'bg-slate-400',
         };
     }
-    return out;
-};
-
-const hoursForm = useForm({
-    enabled: Boolean(props.businessHours?.enabled),
-    timezone: props.businessHours?.timezone || 'UTC',
-    days: cloneDays(props.businessHours?.days),
-    online_message: props.businessHours?.online_message || '',
-    offline_message: props.businessHours?.offline_message || '',
-});
-
-const saveBusinessHours = () => {
-    hoursSaved.value = false;
-    hoursForm.patch(route('author.sites.business-hours.update', props.site.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            hoursSaved.value = true;
-            setTimeout(() => {
-                hoursSaved.value = false;
-            }, 2500);
-        },
-    });
-};
-
-const liveHoursBadge = computed(() => {
-    if (!props.businessHoursStatus?.enabled) return null;
     return props.businessHoursStatus.is_online
-        ? { label: 'Currently Online', classes: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300', dot: 'bg-emerald-500' }
-        : { label: 'Currently Offline', classes: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300', dot: 'bg-amber-500' };
+        ? {
+            label: 'Online Now',
+            classes: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300',
+            dot: 'bg-emerald-500',
+        }
+        : {
+            label: 'Currently Offline',
+            classes: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300',
+            dot: 'bg-amber-500',
+        };
 });
+
+const allowedDomainsCount = computed(() =>
+    Array.isArray(props.site.allowed_domains) ? props.site.allowed_domains.length : 0
+);
+
+const widgetSettings = computed(() => props.site.widget_settings || {});
+
+const quickLinks = computed(() => [
+    {
+        title: 'Embed Widget',
+        description: 'Copy your 1-line Shadow DOM <script> tag and platform install guides.',
+        href: route('author.sites.embed', props.site.id),
+        icon: CodeBracketIcon,
+        badge: props.site.site_key,
+        mono: true,
+    },
+    {
+        title: 'Knowledge Base',
+        description: 'Manage crawled pages, upload Markdown/TXT files, and add Q&A snippets.',
+        href: route('author.sites.knowledge', props.site.id),
+        icon: BookOpenIcon,
+        badge: `${props.site.knowledge_pages_count ?? 0} pages · ${props.site.knowledge_snippets_count ?? 0} Q&A`,
+    },
+    {
+        title: 'Widget Designer',
+        description: 'Customize colors, launcher position, greeting, AI tone, and pre-chat capture.',
+        href: route('author.sites.designer', props.site.id),
+        icon: PaintBrushIcon,
+        badge: `${widgetSettings.value.theme || 'auto'} · ${widgetSettings.value.position || 'bottom-right'}`,
+        colorDots: [
+            widgetSettings.value.accent_color || '#6DBB1A',
+            widgetSettings.value.accent_text_color || '#FFFFFF',
+        ],
+    },
+    {
+        title: 'Conversations & Leads',
+        description: 'Review visitor transcripts, email leads, private team notes, and 1-Click Teach.',
+        href: route('author.sites.conversations', props.site.id),
+        icon: ChatBubbleLeftRightIcon,
+        badge: `${props.site.conversations_count ?? 0} chats · ${props.site.leads_count ?? 0} leads`,
+    },
+    {
+        title: 'Schedule',
+        description: 'Set weekly business hours and customize online/offline handoff expectations.',
+        href: route('author.sites.schedule', props.site.id),
+        icon: ClockIcon,
+        badge: props.businessHoursStatus?.enabled
+            ? `${liveHoursBadge.value.label} (${props.businessHours?.timezone || 'UTC'})`
+            : 'Disabled (24/7)',
+    },
+    {
+        title: 'Security',
+        description: 'Lock your widget to allowed Origin domains and rotate your public site key.',
+        href: route('author.sites.security', props.site.id),
+        icon: ShieldCheckIcon,
+        badge: allowedDomainsCount.value > 0
+            ? `${allowedDomainsCount.value} allowed ${allowedDomainsCount.value === 1 ? 'domain' : 'domains'}`
+            : 'Open (add domains)',
+    },
+]);
 </script>
 
 <template>
@@ -187,26 +228,73 @@ const liveHoursBadge = computed(() => {
         </SiteTabs>
 
         <div class="space-y-6">
-            <!-- Quick Stats -->
+            <!-- Executive Snapshot KPIs -->
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Replies This Month</div>
-                    <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ siteRepliesUsed.toLocaleString() }}</div>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Crawled Pages</div>
-                    <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ site.knowledge_pages_count ?? 0 }}</div>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Q&amp;A Snippets</div>
-                    <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ site.knowledge_snippets_count ?? 0 }}</div>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Conversations / Leads</div>
-                    <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
-                        {{ site.conversations_count ?? 0 }} / {{ site.leads_count ?? 0 }}
+                <Link
+                    :href="route('author.sites.conversations', site.id)"
+                    class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[var(--color-primary-border)] dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Replies This Month</span>
+                        <SparklesIcon class="h-4 w-4 text-[var(--color-primary)]" />
                     </div>
-                </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ siteRepliesUsed.toLocaleString() }}</div>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        of {{ (quota.max_replies_per_month ?? 0).toLocaleString() }} account quota
+                    </p>
+                </Link>
+
+                <Link
+                    :href="route('author.sites.knowledge', site.id)"
+                    class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[var(--color-primary-border)] dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Knowledge Base</span>
+                        <BookOpenIcon class="h-4 w-4 text-[var(--color-primary)]" />
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ site.knowledge_pages_count ?? 0 }} <span class="text-sm font-medium text-slate-400">pages</span></div>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {{ site.knowledge_snippets_count ?? 0 }} Q&amp;A snippets · {{ Number(site.total_tokens || 0).toLocaleString() }} tokens
+                    </p>
+                </Link>
+
+                <Link
+                    :href="route('author.sites.conversations', site.id)"
+                    class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[var(--color-primary-border)] dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Conversations</span>
+                        <ChatBubbleLeftRightIcon class="h-4 w-4 text-[var(--color-primary)]" />
+                    </div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                        {{ (site.conversations_count ?? 0).toLocaleString() }}
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {{ (site.leads_count ?? 0).toLocaleString() }} captured email {{ (site.leads_count ?? 0) === 1 ? 'lead' : 'leads' }}
+                    </p>
+                </Link>
+
+                <Link
+                    :href="route('author.sites.schedule', site.id)"
+                    class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[var(--color-primary-border)] dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Business Hours</span>
+                        <ClockIcon class="h-4 w-4 text-[var(--color-primary)]" />
+                    </div>
+                    <div class="mt-2.5">
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                            :class="liveHoursBadge.classes"
+                        >
+                            <span class="h-1.5 w-1.5 rounded-full" :class="liveHoursBadge.dot" />
+                            {{ liveHoursBadge.label }}
+                        </span>
+                    </div>
+                    <p class="mt-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                        {{ businessHoursStatus?.enabled ? (businessHours?.timezone || 'UTC') : 'Manage schedule →' }}
+                    </p>
+                </Link>
             </div>
 
             <!-- General Settings (Read-only summary card; edited via modal) -->
@@ -224,10 +312,10 @@ const liveHoursBadge = computed(() => {
                     </SecondaryButton>
                 </div>
 
-                <dl class="mt-5 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2">
+                <dl class="mt-5 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-4">
                     <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
                         <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Site Name</dt>
-                        <dd class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ site.name }}</dd>
+                        <dd class="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ site.name }}</dd>
                     </div>
 
                     <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -237,7 +325,7 @@ const liveHoursBadge = computed(() => {
 
                     <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
                         <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lead Handoff Email</dt>
-                        <dd class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{{ site.handoff_email || 'Account default email' }}</dd>
+                        <dd class="mt-1 truncate text-sm font-medium text-slate-800 dark:text-slate-200">{{ site.handoff_email || 'Account default email' }}</dd>
                     </div>
 
                     <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -262,150 +350,60 @@ const liveHoursBadge = computed(() => {
                 </dl>
             </div>
 
-            <!-- Business Hours & Smart Handoff -->
-            <form
-                @submit.prevent="saveBusinessHours"
-                class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-            >
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
-                            <ClockIcon class="h-5 w-5" />
-                        </span>
+            <!-- Configuration & Quick-Access Snapshot -->
+            <div>
+                <div class="mb-3 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Site Workspace</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Jump straight into any configuration area for {{ site.name }}.</p>
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Link
+                        v-for="card in quickLinks"
+                        :key="card.title"
+                        :href="card.href"
+                        class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[var(--color-primary-border)] hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                    >
                         <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                                    Business Hours &amp; Smart Handoff
-                                </h3>
-                                <span
-                                    v-if="liveHoursBadge"
-                                    class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                                    :class="liveHoursBadge.classes"
-                                >
-                                    <span class="h-1.5 w-1.5 rounded-full" :class="liveHoursBadge.dot" />
-                                    {{ liveHoursBadge.label }}
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary-text)] dark:bg-slate-800">
+                                    <component :is="card.icon" class="h-5 w-5" />
                                 </span>
-                                <span
-                                    v-if="hoursSaved"
-                                    class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                >
-                                    Saved
-                                </span>
+                                <ArrowRightIcon class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)] dark:text-slate-600" />
                             </div>
-                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                Show visitors live online or after-hours response expectations inside the widget's Email the Team handoff form.
+                            <h4 class="mt-3.5 text-sm font-semibold text-slate-900 group-hover:text-[var(--color-primary-text)] dark:text-slate-100">
+                                {{ card.title }}
+                            </h4>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                {{ card.description }}
                             </p>
                         </div>
-                    </div>
 
-                    <label class="inline-flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        <input
-                            v-model="hoursForm.enabled"
-                            type="checkbox"
-                            class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950"
-                        />
-                        <span>Enable Business Hours</span>
-                    </label>
-                </div>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <HelpPopover id="help-bh-timezone" title="Business Hours Timezone">
-                            <template #heading>
-                                <InputLabel value="Timezone" />
-                            </template>
-                            Evaluated server-side when the widget loads so visitors always see accurate online/offline status regardless of their browser timezone.
-                        </HelpPopover>
-                        <ComboSelect
-                            v-model="hoursForm.timezone"
-                            :options="timezoneOptions"
-                            aria-label="Business Hours Timezone"
-                            class="mt-1.5"
-                        />
-                        <InputError :message="hoursForm.errors.timezone" class="mt-1" />
-                    </div>
-                </div>
-
-                <!-- Weekly Schedule -->
-                <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <div
-                            v-for="day in dayLabels"
-                            :key="day.key"
-                            class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm"
-                            :class="hoursForm.days[day.key].open ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/70 dark:bg-slate-950/40'"
-                        >
-                            <label class="inline-flex w-32 cursor-pointer items-center gap-2.5 font-medium text-slate-800 dark:text-slate-200">
-                                <input
-                                    v-model="hoursForm.days[day.key].open"
-                                    type="checkbox"
-                                    class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950"
+                        <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                            <span
+                                class="inline-block max-w-full truncate rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                :class="card.mono ? 'font-mono' : ''"
+                            >
+                                {{ card.badge }}
+                            </span>
+                            <span
+                                v-if="card.colorDots"
+                                class="inline-flex shrink-0 items-center gap-1"
+                                :title="`Accent ${card.colorDots[0]} / Text ${card.colorDots[1]}`"
+                            >
+                                <span
+                                    v-for="(hex, i) in card.colorDots"
+                                    :key="i"
+                                    class="inline-block h-3.5 w-3.5 rounded-full border border-slate-300 shadow-sm dark:border-slate-600"
+                                    :style="{ backgroundColor: hex }"
                                 />
-                                <span>{{ day.label }}</span>
-                            </label>
-
-                            <div v-if="hoursForm.days[day.key].open" class="flex items-center gap-2">
-                                <input
-                                    v-model="hoursForm.days[day.key].start"
-                                    type="time"
-                                    :aria-label="`${day.label} opening time`"
-                                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono text-slate-900 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                                />
-                                <span class="text-xs text-slate-400">to</span>
-                                <input
-                                    v-model="hoursForm.days[day.key].end"
-                                    type="time"
-                                    :aria-label="`${day.label} closing time`"
-                                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono text-slate-900 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                                />
-                            </div>
-                            <span v-else class="text-xs font-medium text-slate-400 dark:text-slate-500">Closed</span>
+                            </span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
-
-                <!-- Online / Offline Messages -->
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <HelpPopover id="help-bh-online-msg" title="Online Handoff Message">
-                            <template #heading>
-                                <InputLabel for="bh_online_message" value="Online Status Message" />
-                            </template>
-                            Shown with a green dot in the widget's handoff form when your team is currently within business hours.
-                        </HelpPopover>
-                        <textarea
-                            id="bh_online_message"
-                            v-model="hoursForm.online_message"
-                            rows="2"
-                            maxlength="300"
-                            class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                        />
-                        <InputError :message="hoursForm.errors.online_message" class="mt-1" />
-                    </div>
-                    <div>
-                        <HelpPopover id="help-bh-offline-msg" title="Offline Handoff Message">
-                            <template #heading>
-                                <InputLabel for="bh_offline_message" value="Offline Status Message" />
-                            </template>
-                            Shown with an amber dot in the widget's handoff form outside your configured business hours.
-                        </HelpPopover>
-                        <textarea
-                            id="bh_offline_message"
-                            v-model="hoursForm.offline_message"
-                            rows="2"
-                            maxlength="300"
-                            class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                        />
-                        <InputError :message="hoursForm.errors.offline_message" class="mt-1" />
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end">
-                    <PrimaryButton :disabled="hoursForm.processing">
-                        {{ hoursForm.processing ? 'Saving…' : 'Save Business Hours' }}
-                    </PrimaryButton>
-                </div>
-            </form>
+            </div>
         </div>
 
         <CrawlProgressModal

@@ -13,6 +13,8 @@
 - [x] `gzip -c public/widget.js | wc -c` is `7857` bytes (`< 15360` bytes; raw `27949` bytes)
 - [x] Widget unit tests pass (`node --test tests/js/widget.test.mjs` — 6/6 passing)
 
+- [x] Polish the shared widget in light and dark mode, rebuild the embed, and verify narrow-screen layout.
+
 ## Next
 
 - [x] Mission 3 (`helpbubble-widget-v1`) complete; ready for integration with Mission 4 (`helpbubble-web-ui-v1`)

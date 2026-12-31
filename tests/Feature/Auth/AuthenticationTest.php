@@ -64,4 +64,31 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(409);
         $response->assertHeader('X-Inertia-Location', '/');
     }
+
+    public function test_expired_csrf_token_redirects_gracefully_instead_of_raw_419(): void
+    {
+        $user = User::factory()->create();
+
+        // Simulate a 419 TokenMismatch on an Inertia request while still authenticated
+        \Illuminate\Support\Facades\Route::middleware('web')->post('/_test-csrf-419', function () {
+            throw new \Illuminate\Session\TokenMismatchException('CSRF token mismatch.');
+        });
+
+        $authResponse = $this->actingAs($user)
+            ->from('/author/dashboard')
+            ->withHeader('X-Inertia', 'true')
+            ->post('/_test-csrf-419');
+
+        $authResponse->assertStatus(303);
+        $authResponse->assertRedirect('/author/dashboard');
+        $authResponse->assertSessionHas('status');
+
+        // Simulate a 419 when login session also expired (guest Inertia request)
+        auth()->logout();
+        $guestResponse = $this->withHeader('X-Inertia', 'true')
+            ->post('/_test-csrf-419');
+
+        $guestResponse->assertStatus(409);
+        $guestResponse->assertHeader('X-Inertia-Location', route('login'));
+    }
 }

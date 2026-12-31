@@ -23,4 +23,5 @@ Mission 3 of HelpBubble AI MVP. Runs in parallel with `helpbubble-ai-engine-v1` 
 - [x] Implemented `resources/widget/styles.js` (Shadow DOM CSS with `--hb-accent`, light/dark/auto themes, RTL alignment, mobile responsive sheet, inline preview mode, starter chips, typing indicator, handoff form, Free badge).
 - [x] Implemented `resources/widget/widget.js` (auto-init, production/demo/preview modes, `sessionStorage` `session_id`, page context, inline handoff form, `"💬 Powered by HelpBubble AI"` badge, `window.HelpBubble` API).
 - [x] Added `vite.widget.config.js`, updated `package.json`, and verified tests + size budget.
+- Refined panel edges, header, starter questions, and composer in the shared Shadow DOM widget. Verified light and dark previews and checked long and RTL questions at 320px. All 7 widget tests passed; bundle is 12.60 kB gzipped.
 

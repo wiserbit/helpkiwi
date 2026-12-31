@@ -18,8 +18,8 @@ export function getWidgetStyles() {
   --hb-bot-bg: #f1f5f9;
   --hb-bot-text: #0f172a;
   --hb-code-bg: rgba(15, 23, 42, 0.08);
-  --hb-shadow: 0 18px 45px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
-  --hb-launcher-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+  --hb-shadow: 0 16px 44px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.09);
+  --hb-launcher-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
 }
 
 *, *::before, *::after {
@@ -36,7 +36,7 @@ export function getWidgetStyles() {
   --hb-bot-bg: #1e293b;
   --hb-bot-text: #f1f5f9;
   --hb-code-bg: rgba(248, 250, 252, 0.12);
-  --hb-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.3);
+  --hb-shadow: 0 16px 44px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,7 +50,7 @@ export function getWidgetStyles() {
     --hb-bot-bg: #1e293b;
     --hb-bot-text: #f1f5f9;
     --hb-code-bg: rgba(248, 250, 252, 0.12);
-    --hb-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.3);
+    --hb-shadow: 0 16px 44px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
   }
 }
 
@@ -130,9 +130,8 @@ export function getWidgetStyles() {
   max-width: calc(100vw - 32px);
   height: 560px;
   max-height: calc(100vh - 108px);
-  background: var(--hb-bg);
-  border: 1px solid var(--hb-border);
-  border-radius: 16px;
+  background: linear-gradient(transparent 24px, var(--hb-bg) 24px);
+  border-radius: 20px;
   box-shadow: var(--hb-shadow);
   display: flex;
   flex-direction: column;
@@ -156,8 +155,8 @@ export function getWidgetStyles() {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 16px;
-  background: var(--hb-accent);
+  padding: 16px 14px 16px 18px;
+  background: linear-gradient(115deg, rgba(255,255,255,0.06), rgba(0,0,0,0.09)), var(--hb-accent);
   color: var(--hb-accent-fg);
   flex-shrink: 0;
 }
@@ -170,10 +169,11 @@ export function getWidgetStyles() {
 }
 
 .hb-avatar {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,12 +191,12 @@ export function getWidgetStyles() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
 }
 
 .hb-title {
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -207,7 +207,7 @@ export function getWidgetStyles() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   opacity: 0.88;
 }
@@ -243,6 +243,10 @@ export function getWidgetStyles() {
   transition: background 0.15s ease;
 }
 
+.hb-icon-btn:focus-visible {
+  outline-color: currentColor;
+}
+
 .hb-icon-btn:hover {
   background: rgba(255, 255, 255, 0.18);
 }
@@ -250,10 +254,10 @@ export function getWidgetStyles() {
 .hb-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 14px 10px;
+  padding: 18px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   background: var(--hb-bg);
 }
 
@@ -274,8 +278,8 @@ export function getWidgetStyles() {
 }
 
 .hb-bubble {
-  padding: 10px 13px;
-  border-radius: 14px;
+  padding: 12px 15px;
+  border-radius: 16px;
   word-wrap: break-word;
   overflow-wrap: anywhere;
   font-size: 14px;
@@ -458,22 +462,43 @@ export function getWidgetStyles() {
 
 .hb-starters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .hb-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
   border: 1px solid var(--hb-border);
-  background: var(--hb-surface);
+  background: var(--hb-bg);
   color: var(--hb-text);
-  border-radius: 9999px;
-  padding: 6px 12px;
-  font-size: 12.5px;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.3;
   cursor: pointer;
   font-family: inherit;
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hb-chip::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-block-start: 1.5px solid var(--hb-accent);
+  border-inline-end: 1.5px solid var(--hb-accent);
+  transform: rotate(45deg);
+}
+
+.hb-chip[dir="rtl"]::after {
+  transform: rotate(-45deg);
 }
 
 .hb-chip:hover {
@@ -660,19 +685,27 @@ export function getWidgetStyles() {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--hb-border);
-  background: var(--hb-bg);
+  margin: 4px 14px 14px;
+  padding: 6px;
+  border: 1px solid var(--hb-border);
+  border-radius: 16px;
+  background: var(--hb-surface);
   flex-shrink: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hb-composer:focus-within {
+  border-color: var(--hb-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hb-accent) 12%, transparent);
 }
 
 .hb-input {
   flex: 1;
-  border: 1px solid var(--hb-border);
-  background: var(--hb-surface);
+  min-width: 0;
+  border: none;
+  background: transparent;
   color: var(--hb-text);
-  border-radius: 10px;
-  padding: 9px 12px;
+  padding: 9px 8px;
   font-size: 14px;
   font-family: inherit;
   resize: none;
@@ -683,8 +716,11 @@ export function getWidgetStyles() {
 
 .hb-input:focus {
   outline: none;
-  border-color: var(--hb-accent);
-  background: var(--hb-bg);
+}
+
+.hb-input::placeholder {
+  color: var(--hb-text-muted);
+  opacity: 1;
 }
 
 .hb-send-btn {
@@ -752,11 +788,10 @@ export function getWidgetStyles() {
 
 .hb-badge {
   text-align: center;
-  padding: 6px 10px 8px;
+  padding: 0 10px 10px;
   font-size: 11.5px;
   color: var(--hb-text-muted);
   background: var(--hb-bg);
-  border-top: 1px solid var(--hb-border);
   flex-shrink: 0;
 }
 

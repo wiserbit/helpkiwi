@@ -88,6 +88,14 @@ class DashboardPagesTest extends TestCase
             );
 
         $this->actingAs($owner)
+            ->get(route('author.sites.schedule', $site))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Author/Sites/Schedule')
+                ->where('site.id', $site->id)
+            );
+
+        $this->actingAs($owner)
             ->get(route('author.sites.security', $site))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -114,6 +122,7 @@ class DashboardPagesTest extends TestCase
         $this->actingAs($intruder)->get(route('author.sites.designer', $site))->assertForbidden();
         $this->actingAs($intruder)->get(route('author.sites.conversations', $site))->assertForbidden();
         $this->actingAs($intruder)->get(route('author.sites.embed', $site))->assertForbidden();
+        $this->actingAs($intruder)->get(route('author.sites.schedule', $site))->assertForbidden();
         $this->actingAs($intruder)->get(route('author.sites.security', $site))->assertForbidden();
         $this->actingAs($intruder)->get(route('author.sites.advanced', $site))->assertForbidden();
     }

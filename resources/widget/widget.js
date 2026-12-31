@@ -48,6 +48,10 @@ function createSvgIcon(paths, size = 20) {
 }
 
 const ICONS = {
+    assistant: () => createSvgIcon([
+        'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4Z',
+        'M19 2v6M16 5h6',
+    ]),
     chat: () =>
         createSvgIcon([
             'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
@@ -459,7 +463,7 @@ class HelpKiwiInstance {
         this.root.classList.toggle('hb-inline', Boolean(s.container));
 
         this.titleEl.textContent = s.name || DEFAULTS.name;
-        this._renderAvatarInto(this.avatarEl, () => createSvgIcon(['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z'], 18));
+        this._renderAvatarInto(this.avatarEl, ICONS.assistant);
         this._renderLauncherIcon();
 
         this.handoffHeaderBtn.classList.toggle('hb-hidden', !s.handoffEnabled);

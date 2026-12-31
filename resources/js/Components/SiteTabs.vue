@@ -7,6 +7,7 @@ import {
     BookOpenIcon,
     PaintBrushIcon,
     ChatBubbleLeftRightIcon,
+    ClockIcon,
     CodeBracketIcon,
     ShieldCheckIcon,
     WrenchScrewdriverIcon,
@@ -19,13 +20,17 @@ const props = defineProps({
     },
 });
 
+const accentColor = computed(() => props.site?.widget_settings?.accent_color || '#6DBB1A');
+const accentTextColor = computed(() => props.site?.widget_settings?.accent_text_color || '#FFFFFF');
+
 const tabs = [
     { name: 'Overview', routeName: 'author.sites.show', icon: Squares2X2Icon, tooltip: 'Site summary, status, and quick actions' },
     { name: 'Embed', routeName: 'author.sites.embed', icon: CodeBracketIcon, tooltip: 'Copy your 1-line script and install guide' },
     { name: 'Knowledge Base', routeName: 'author.sites.knowledge', icon: BookOpenIcon, tooltip: 'Manage crawled pages, Q&A snippets, and files' },
     { name: 'Widget Designer', routeName: 'author.sites.designer', icon: PaintBrushIcon, tooltip: 'Customize widget colors, greeting, and AI behavior' },
     { name: 'Conversations & Leads', routeName: 'author.sites.conversations', icon: ChatBubbleLeftRightIcon, tooltip: 'Review this site\'s chats and captured leads' },
-    { name: 'Security', routeName: 'author.sites.security', icon: ShieldCheckIcon, tooltip: 'Restrict allowed domains and business hours' },
+    { name: 'Schedule', routeName: 'author.sites.schedule', icon: ClockIcon, tooltip: 'Configure business hours and offline handoff messages' },
+    { name: 'Security', routeName: 'author.sites.security', icon: ShieldCheckIcon, tooltip: 'Restrict allowed domains and site key' },
     { name: 'Advanced', routeName: 'author.sites.advanced', icon: WrenchScrewdriverIcon, tooltip: 'Scheduled recrawls, exclusions, and site deletion' },
 ];
 
@@ -92,7 +97,21 @@ const navigateMobile = (routeName) => {
                 ]"
             >
                 <component :is="tab.icon" class="h-4 w-4" />
-                {{ tab.name }}
+                <span>{{ tab.name }}</span>
+                <span
+                    v-if="tab.routeName === 'author.sites.designer'"
+                    class="inline-flex items-center gap-1"
+                    :title="`Accent ${accentColor} / Text ${accentTextColor}`"
+                >
+                    <span
+                        class="inline-block h-2.5 w-2.5 rounded-full border border-slate-300 shadow-sm dark:border-slate-600"
+                        :style="{ backgroundColor: accentColor }"
+                    />
+                    <span
+                        class="inline-block h-2.5 w-2.5 rounded-full border border-slate-300 shadow-sm dark:border-slate-600"
+                        :style="{ backgroundColor: accentTextColor }"
+                    />
+                </span>
             </Link>
         </nav>
     </div>
