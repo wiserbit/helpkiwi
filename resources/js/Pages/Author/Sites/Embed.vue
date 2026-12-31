@@ -120,6 +120,7 @@ const currentPlatform = computed(
                     <button
                         type="button"
                         @click="copySnippet"
+                        title="Copy the embed tag to your clipboard"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white transition hover:opacity-90 dark:text-slate-950"
                     >
                         <CheckIcon v-if="copied" class="h-4 w-4" />
@@ -147,6 +148,7 @@ const currentPlatform = computed(
                         v-for="plat in platforms"
                         :key="plat.id"
                         type="button"
+                        :title="`View ${plat.label} installation steps`"
                         @click="activePlatform = plat.id"
                         class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="

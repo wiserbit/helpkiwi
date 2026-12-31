@@ -80,7 +80,7 @@ const confirmDeleteSite = () => {
                         Permanently delete <strong>{{ site.name }}</strong>, including all crawled pages, uploaded documents, Q&amp;A snippets, conversations, and leads. This action cannot be undone.
                     </p>
                 </div>
-                <DangerButton type="button" @click="showDeleteModal = true">Delete Site</DangerButton>
+                <DangerButton type="button" title="Permanently delete this site and all its data" @click="showDeleteModal = true">Delete Site</DangerButton>
             </div>
         </div>
 

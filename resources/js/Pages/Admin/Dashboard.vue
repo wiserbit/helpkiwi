@@ -41,6 +41,20 @@ defineProps({
         type: Array,
         required: true,
     },
+    csatSummary: {
+        type: Object,
+        default: () => ({
+            total_rated: 0,
+            average: null,
+            thumbs_up: 0,
+            thumbs_down: 0,
+            thumbs_score: null,
+        }),
+    },
+    recentRatings: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const formatUsd = (value, decimals = 2) => {
@@ -185,6 +199,81 @@ const formatUsd = (value, decimals = 2) => {
                 >
                     Configure AI Model
                 </Link>
+            </div>
+
+            <!-- Conversation CSAT Ratings (Beta Internal) -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                Conversation Ratings (Internal Beta)
+                            </h3>
+                            <span
+                                class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase"
+                                :class="aiSettings.csat_enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'"
+                            >
+                                {{ aiSettings.csat_enabled ? 'Prompt ON' : 'Prompt OFF' }}
+                            </span>
+                        </div>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            End-of-chat 1–5 ★ ratings and global 👍/👎 reply satisfaction across all sites.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5 font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                            CSAT:
+                            <span class="ml-1 font-bold">
+                                {{ csatSummary.average !== null ? `★ ${csatSummary.average} / 5` : '—' }}
+                            </span>
+                            <span class="ml-1 font-normal text-amber-700 dark:text-amber-300">
+                                ({{ csatSummary.total_rated }} rated)
+                            </span>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            Replies:
+                            <span class="ml-1 font-bold">
+                                {{ csatSummary.thumbs_score !== null ? `${csatSummary.thumbs_score}%` : '—' }}
+                            </span>
+                            <span class="ml-1 font-normal text-slate-500 dark:text-slate-400">
+                                (👍 {{ csatSummary.thumbs_up }} · 👎 {{ csatSummary.thumbs_down }})
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="recentRatings.length === 0" class="px-5 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No 1–5 ★ conversation ratings recorded yet. Visitors are prompted gently when closing the widget after chatting.
+                </div>
+
+                <div v-else class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <div
+                        v-for="r in recentRatings"
+                        :key="r.id"
+                        class="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-sm tracking-tight text-amber-500" :title="`${r.csat_rating} out of 5 stars`">
+                                    {{ '★'.repeat(r.csat_rating) }}{{ '☆'.repeat(5 - r.csat_rating) }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                                    {{ r.site?.name || `Site #${r.site_id}` }}
+                                </span>
+                                <span class="text-xs text-slate-400">·</span>
+                                <span class="truncate text-xs text-slate-500 dark:text-slate-400">
+                                    {{ r.page_title || `Conversation #${r.id}` }}
+                                </span>
+                            </div>
+                            <p v-if="r.csat_comment" class="mt-1 text-xs text-slate-700 dark:text-slate-300">
+                                “{{ r.csat_comment }}”
+                            </p>
+                        </div>
+                        <span class="shrink-0 text-[11px] text-slate-400">
+                            {{ r.csat_rated_at ? new Date(r.csat_rated_at).toLocaleString() : '' }}
+                        </span>
+                    </div>
+                </div>
             </div>
 
             <!-- Recent Users & Recent Sites -->

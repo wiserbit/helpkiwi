@@ -24,10 +24,10 @@ defineProps({
 });
 
 const tabs = [
-    { id: 'appearance', label: 'Appearance', icon: SwatchIcon },
-    { id: 'profile', label: 'Profile', icon: UserCircleIcon },
-    { id: 'password', label: 'Password', icon: KeyIcon },
-    { id: 'danger', label: 'Danger Zone', icon: ExclamationTriangleIcon },
+    { id: 'appearance', label: 'Appearance', icon: SwatchIcon, tooltip: 'Switch between Light, Dark, and System theme' },
+    { id: 'profile', label: 'Profile', icon: UserCircleIcon, tooltip: 'Update your display name and email address' },
+    { id: 'password', label: 'Password', icon: KeyIcon, tooltip: 'Change your account login password' },
+    { id: 'danger', label: 'Danger Zone', icon: ExclamationTriangleIcon, tooltip: 'Permanently delete your HelpKiwi account' },
 ];
 
 const activeTab = ref('appearance');
@@ -90,6 +90,7 @@ onMounted(() => {
                     v-for="tab in tabs"
                     :key="tab.id"
                     type="button"
+                    :title="tab.tooltip"
                     @click="selectTab(tab.id)"
                     :class="[
                         activeTab === tab.id

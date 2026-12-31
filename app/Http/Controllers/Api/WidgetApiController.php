@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Models\Message;
 use App\Models\Site;
 use App\Models\UsageMonthly;
+use App\Services\AiSettingsService;
 use App\Services\BusinessHoursService;
 use App\Services\ContentModerationService;
 use App\Services\LlmProviderService;
@@ -30,6 +31,7 @@ class WidgetApiController extends Controller
         protected VisitorContextParser $visitorContext,
         protected BusinessHoursService $businessHours,
         protected ContentModerationService $moderation,
+        protected AiSettingsService $aiSettings,
     ) {}
 
     public function config(Request $request, string $siteKey): JsonResponse
@@ -41,7 +43,7 @@ class WidgetApiController extends Controller
 
         $owner = $site->user;
         $handoffTarget = $site->handoff_email ?: $owner?->email;
-
+        $handoffToggle = (bool) ($site->widget_settings['handoff_enabled'] ?? true);
         $cacheSeconds = max(0, (int) config('helpkiwi.cdn.widget_config_cache_seconds', 60));
 
         return response()->json([
@@ -52,7 +54,8 @@ class WidgetApiController extends Controller
                 $site->widget_settings ?? [],
             ),
             'show_badge' => $owner ? $this->quotas->requiresBadge($owner) : true,
-            'handoff_enabled' => ! empty($handoffTarget),
+            'handoff_enabled' => $handoffToggle && ! empty($handoffTarget),
+            'csat_enabled' => (bool) ($this->aiSettings->resolved()['csat_enabled'] ?? true),
             'business_hours' => $this->businessHours->evaluate($site->business_hours),
         ])->withHeaders([
             'Cache-Control' => $cacheSeconds > 0
@@ -226,7 +229,7 @@ class WidgetApiController extends Controller
             'conversation_id' => $conversation->id,
             'message_id' => $assistantMessage->id,
             'unanswered' => $llmResult['unanswered'],
-            'offer_handoff' => $llmResult['unanswered'] && ! empty($handoffTarget),
+            'offer_handoff' => (bool) ($site->widget_settings['handoff_enabled'] ?? true) && $llmResult['unanswered'] && ! empty($handoffTarget),
             'sources' => $sources,
         ]);
     }
@@ -290,6 +293,59 @@ class WidgetApiController extends Controller
         ]);
     }
 
+    public function handoffClick(Request $request, string $siteKey): JsonResponse
+    {
+        $site = $this->resolveAuthorizedSite($request, $siteKey);
+        if ($site instanceof JsonResponse) {
+            return $site;
+        }
+
+        $validated = $request->validate([
+            'conversation_id' => ['nullable', 'integer'],
+            'session_id' => ['required', 'string', 'max:80'],
+            'page_url' => ['nullable', 'string', 'max:2048'],
+            'page_title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $conversation = null;
+        if (! empty($validated['conversation_id'])) {
+            $conversation = Conversation::where('site_id', $site->id)
+                ->where('id', (int) $validated['conversation_id'])
+                ->first();
+        }
+
+        if (! $conversation) {
+            $telemetry = $this->visitorContext->parse(request: $request);
+            $conversation = Conversation::firstOrCreate(
+                [
+                    'site_id' => $site->id,
+                    'visitor_session_id' => $validated['session_id'],
+                ],
+                [
+                    'page_url' => $validated['page_url'] ?? null,
+                    'page_title' => $validated['page_title'] ?? null,
+                    'last_message_at' => now(),
+                    'country_code' => $telemetry['country_code'],
+                    'device_type' => $telemetry['device_type'],
+                    'os_name' => $telemetry['os_name'],
+                    'browser_name' => $telemetry['browser_name'],
+                    'language' => $telemetry['language'],
+                    'referrer_url' => $telemetry['referrer_url'],
+                    'visitor_ip_hash' => $telemetry['visitor_ip_hash'],
+                ],
+            );
+        }
+
+        $conversation->increment('handoff_clicks_count');
+        $conversation->forceFill(['last_handoff_click_at' => now()])->save();
+
+        return response()->json([
+            'ok' => true,
+            'conversation_id' => $conversation->id,
+            'handoff_clicks_count' => (int) $conversation->handoff_clicks_count,
+        ]);
+    }
+
     public function rateMessage(Request $request, string $siteKey, int $message): JsonResponse
     {
         $site = $this->resolveAuthorizedSite($request, $siteKey);
@@ -326,6 +382,48 @@ class WidgetApiController extends Controller
             'ok' => true,
             'message_id' => $assistantMessage->id,
             'rating' => $rating,
+        ]);
+    }
+
+    public function rateConversation(Request $request, string $siteKey, int $conversation): JsonResponse
+    {
+        $site = $this->resolveAuthorizedSite($request, $siteKey);
+        if ($site instanceof JsonResponse) {
+            return $site;
+        }
+
+        $validated = $request->validate([
+            'session_id' => ['required', 'string', 'max:80'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $conv = Conversation::query()
+            ->where('id', $conversation)
+            ->where('site_id', $site->id)
+            ->where('visitor_session_id', $validated['session_id'])
+            ->first();
+
+        if (! $conv) {
+            return response()->json([
+                'message' => 'Conversation not found for this session.',
+            ], 404);
+        }
+
+        $comment = isset($validated['comment']) && trim($validated['comment']) !== ''
+            ? trim($validated['comment'])
+            : null;
+
+        $conv->update([
+            'csat_rating' => (int) $validated['rating'],
+            'csat_comment' => $comment,
+            'csat_rated_at' => now(),
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'conversation_id' => $conv->id,
+            'rating' => (int) $conv->csat_rating,
         ]);
     }
 

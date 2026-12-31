@@ -20,6 +20,11 @@ class Conversation extends Model
         'page_title',
         'has_unanswered',
         'has_lead',
+        'handoff_clicks_count',
+        'last_handoff_click_at',
+        'csat_rating',
+        'csat_comment',
+        'csat_rated_at',
         'last_message_at',
         'country_code',
         'device_type',
@@ -35,6 +40,10 @@ class Conversation extends Model
         return [
             'has_unanswered' => 'boolean',
             'has_lead' => 'boolean',
+            'handoff_clicks_count' => 'integer',
+            'last_handoff_click_at' => 'datetime',
+            'csat_rating' => 'integer',
+            'csat_rated_at' => 'datetime',
             'last_message_at' => 'datetime',
         ];
     }
@@ -52,5 +61,10 @@ class Conversation extends Model
     public function leads(): HasMany
     {
         return $this->hasMany(Lead::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ConversationNote::class);
     }
 }

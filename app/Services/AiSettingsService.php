@@ -160,6 +160,10 @@ class AiSettingsService
             ? trim($record->public_widget_site_key)
             : trim((string) config('helpkiwi.public_widget_site_key', ''));
 
+        $csatEnabled = ($record !== null && $record->csat_enabled !== null)
+            ? (bool) $record->csat_enabled
+            : (bool) config('helpkiwi.csat_enabled', true);
+
         $updatedBy = $record?->updatedBy
             ? [
                 'id' => $record->updatedBy->id,
@@ -185,6 +189,7 @@ class AiSettingsService
             'blocklist_enabled' => $blocklistEnabled,
             'blocklist_words' => $blocklistWords,
             'public_widget_site_key' => $publicWidgetSiteKey !== '' ? $publicWidgetSiteKey : null,
+            'csat_enabled' => $csatEnabled,
             'credentials_configured' => $apiKey !== '',
             'updated_at' => $record?->updated_at?->toIso8601String(),
             'updated_by' => $updatedBy,
@@ -260,6 +265,12 @@ class AiSettingsService
         if (array_key_exists('markdown_responses', $data)) {
             $record->markdown_responses = $data['markdown_responses'] !== null
                 ? (bool) $data['markdown_responses']
+                : null;
+        }
+
+        if (array_key_exists('csat_enabled', $data)) {
+            $record->csat_enabled = $data['csat_enabled'] !== null
+                ? (bool) $data['csat_enabled']
                 : null;
         }
 

@@ -16,9 +16,17 @@ Route::prefix('widget/{siteKey}')->group(function () {
         ->middleware('throttle:widget-handoff')
         ->name('api.widget.handoff');
 
+    Route::post('/handoff-click', [WidgetApiController::class, 'handoffClick'])
+        ->middleware('throttle:widget-rate')
+        ->name('api.widget.handoff-click');
+
     Route::post('/messages/{message}/rate', [WidgetApiController::class, 'rateMessage'])
         ->middleware('throttle:widget-rate')
         ->name('api.widget.messages.rate');
+
+    Route::post('/conversations/{conversation}/rate', [WidgetApiController::class, 'rateConversation'])
+        ->middleware('throttle:widget-rate')
+        ->name('api.widget.conversations.rate');
 });
 
 Route::prefix('demo')->group(function () {

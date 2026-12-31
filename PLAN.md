@@ -67,11 +67,11 @@ Follows the proven **Laravel + Vue 3 + Tailwind CSS** structure used across `Htm
    - `widget.js` automatically sends `window.location.href` and `document.title` with every message so the bubble knows which page the visitor is currently reading (e.g., `/pricing` vs `/docs`).
 4. **"Unanswered Questions" Inbox + 1-Click Teach:**
    - Strict **no-hallucination** system rule: if an answer is not in the site's knowledge base, the bot honestly admits it and offers a 1-click **"Email the team"** form.
-   - Unanswered questions surface in a dedicated Dashboard tab where the owner types a 1-sentence answer and clicks **"Teach Bubble"** to add it to the knowledge base immediately.
+   - Unanswered questions surface in a dedicated Dashboard tab where the owner types a 1-sentence answer and clicks **"1-Click Teach Widget"** to add it to the knowledge base immediately.
 5. **Auto-Multilingual + Automatic RTL:**
    - Owner's docs can be in English while visitors ask and receive fluent replies in Hebrew, Arabic, Spanish, French, German, etc.
-6. **Zero-Bloat Email Handoff:**
-   - Sends the owner an email with the visitor's message + 3-bullet AI summary of prior chat context so the owner can reply directly from Gmail without another live-chat app.
+6. **Full-Circle Zero-Bloat Email Handoff & Follow-Up Loop:**
+   - **AI Instant Answer** -> **Email Handoff + Click Tracking** (tracks both `"Email the team"` clicks/intent and submitted leads, emailing the owner a 3-bullet AI summary so they can reply from Gmail) -> **Private Team Notes & 1-Click Teach** (owner logs internal follow-up notes inside the conversation modal's **Notes** tab, teaches missing answers back into the Knowledge Base, and clicks **Mark Resolved**).
 
 ---
 

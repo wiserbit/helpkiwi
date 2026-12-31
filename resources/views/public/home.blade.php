@@ -320,8 +320,8 @@
                     $features = [
                         ['title' => 'Website Crawling, Exclusions & Uploads', 'desc' => 'Crawl your site automatically, exclude noisy URL paths or CSS selectors, add custom URLs, upload TXT/Markdown/PDF files, and manage Q&A snippets.'],
                         ['title' => 'Clickable Source Citations & No-Hallucination', 'desc' => 'Answers strictly from your knowledge base with clickable source pills pointing back to the exact pages used—never inventing prices or policies.'],
-                        ['title' => '1-Click Teach & Answer Ratings (👍/👎)', 'desc' => 'Visitors rate replies with thumbs up/down. Review unanswered or low-rated questions in your inbox and teach the right answer in one click.'],
-                        ['title' => 'Pre-Chat Lead Capture & Email Handoff', 'desc' => 'Optionally collect visitor name and email before chat, or capture an inline email handoff that sends your team a crisp 3-bullet AI summary.'],
+                        ['title' => '1-Click Teach, Ratings & Private Team Notes', 'desc' => 'Visitors rate replies with 👍/👎. Close the full support loop from one inbox: teach missing answers in one click, log private team follow-up notes, and mark threads resolved.'],
+                        ['title' => 'Pre-Chat Leads, Email Handoff & Click Tracking', 'desc' => 'Collect visitor name and email before chat, track "Email the team" handoff clicks (even if unsubmitted), and receive a crisp 3-bullet AI summary directly in your inbox.'],
                         ['title' => 'Business Hours & Auto RTL/Multilingual', 'desc' => 'Display your team’s online/offline business hours status and automatically switch between RTL (Hebrew, Arabic, Persian, Urdu) and LTR per message.'],
                         ['title' => '1-Line Shadow DOM Embed & Domain Lock', 'desc' => 'Under 15 KB gzipped with zero CSS conflicts, Origin-header Allowed Domains protection, per-IP rate limiting, and instant hk_ key rotation.'],
                     ];

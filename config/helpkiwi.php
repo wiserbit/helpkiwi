@@ -63,6 +63,7 @@ return [
     'widget_defaults' => [
         'position' => 'bottom-right',
         'accent_color' => '#6DBB1A',
+        'accent_text_color' => '#FFFFFF',
         'theme' => 'auto',
         'greeting' => 'Hi! How can I help you today?',
         'starter_questions' => [],
@@ -72,6 +73,7 @@ return [
         'collect_visitor_email' => 'off',
         'prechat_intro' => 'Before we start, tell us a bit about yourself.',
         'custom_instructions' => '',
+        'handoff_enabled' => true,
     ],
 
     'app_mode' => env('APP_MODE', 'web'),

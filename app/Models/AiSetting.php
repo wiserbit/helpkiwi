@@ -22,6 +22,7 @@ class AiSetting extends Model
         'blocklist_enabled',
         'blocklist_words',
         'public_widget_site_key',
+        'csat_enabled',
         'updated_by_user_id',
     ];
 
@@ -36,6 +37,7 @@ class AiSetting extends Model
             'moderation_enabled' => 'boolean',
             'markdown_responses' => 'boolean',
             'blocklist_enabled' => 'boolean',
+            'csat_enabled' => 'boolean',
         ];
     }
 

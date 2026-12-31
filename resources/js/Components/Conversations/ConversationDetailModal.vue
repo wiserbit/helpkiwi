@@ -14,6 +14,7 @@ import {
     formatRelativeTime,
     referrerHost,
 } from '@/utils/visitorMeta';
+import { downloadConversationFile } from '@/utils/conversationExport';
 import {
     XMarkIcon,
     GlobeAltIcon,
@@ -37,6 +38,9 @@ import {
     ChatBubbleLeftRightIcon,
     DocumentTextIcon,
     BoltIcon,
+    PencilSquareIcon,
+    WrenchScrewdriverIcon,
+    ArrowDownTrayIcon,
 } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
@@ -63,6 +67,27 @@ const deleting = ref(false);
 const confirmingDelete = ref(false);
 const copiedTranscript = ref(false);
 const copiedSession = ref(false);
+
+const activeTab = ref('details');
+const exportIncludeNotes = ref(true);
+
+const exportConversation = (format) => {
+    if (!conversation.value) return;
+    downloadConversationFile(conversation.value, stats.value, format, {
+        includeNotes: Boolean(exportIncludeNotes.value),
+    });
+};
+
+const newNoteBody = ref('');
+const noteSaving = ref(false);
+const noteError = ref('');
+const editingNoteId = ref(null);
+const editingNoteBody = ref('');
+const editingNoteSaving = ref(false);
+const confirmingDeleteNoteId = ref(null);
+const deletingNoteId = ref(null);
+
+const notesList = computed(() => conversation.value?.notes || []);
 
 const countWords = (text) => {
     if (!text || typeof text !== 'string') return 0;
@@ -161,7 +186,10 @@ const teachErrors = ref({});
 
 let activeFetchSeq = 0;
 
-const resetTransientState = () => {
+const resetTransientState = ({ resetTab = false } = {}) => {
+    if (resetTab) {
+        activeTab.value = 'details';
+    }
     actionError.value = '';
     actionNotice.value = '';
     confirmingDelete.value = false;
@@ -170,6 +198,11 @@ const resetTransientState = () => {
     teachAnswer.value = '';
     teachMessageId.value = null;
     teachErrors.value = {};
+    newNoteBody.value = '';
+    noteError.value = '';
+    editingNoteId.value = null;
+    editingNoteBody.value = '';
+    confirmingDeleteNoteId.value = null;
 };
 
 const fetchConversation = async (id, { silent = false } = {}) => {
@@ -199,12 +232,12 @@ watch(
     [() => props.show, () => props.conversationId],
     ([isOpen, id]) => {
         if (isOpen && id) {
-            resetTransientState();
+            resetTransientState({ resetTab: true });
             conversation.value = null;
             fetchConversation(id);
         } else if (!isOpen) {
             activeFetchSeq++;
-            resetTransientState();
+            resetTransientState({ resetTab: false });
         }
     },
     { immediate: true }
@@ -320,6 +353,90 @@ const markResolved = async () => {
     }
 };
 
+const addNote = async () => {
+    const body = newNoteBody.value.trim();
+    if (!conversation.value || !body || noteSaving.value) return;
+
+    noteSaving.value = true;
+    noteError.value = '';
+    actionError.value = '';
+
+    try {
+        const { data } = await window.axios.post(
+            route('author.conversations.notes.store', conversation.value.id),
+            { body }
+        );
+        if (!Array.isArray(conversation.value.notes)) {
+            conversation.value.notes = [];
+        }
+        conversation.value.notes.unshift(data.note);
+        newNoteBody.value = '';
+        emit('updated', conversation.value.id);
+    } catch (error) {
+        noteError.value = error?.response?.data?.errors?.body?.[0] || error?.response?.data?.message || 'Unable to save note.';
+    } finally {
+        noteSaving.value = false;
+    }
+};
+
+const startEditNote = (note) => {
+    editingNoteId.value = note.id;
+    editingNoteBody.value = note.body;
+    noteError.value = '';
+};
+
+const cancelEditNote = () => {
+    editingNoteId.value = null;
+    editingNoteBody.value = '';
+};
+
+const saveEditNote = async (note) => {
+    const body = editingNoteBody.value.trim();
+    if (!conversation.value || !body || editingNoteSaving.value) return;
+
+    editingNoteSaving.value = true;
+    noteError.value = '';
+
+    try {
+        const { data } = await window.axios.patch(
+            route('author.conversations.notes.update', [conversation.value.id, note.id]),
+            { body }
+        );
+        const idx = (conversation.value.notes || []).findIndex((n) => n.id === note.id);
+        if (idx !== -1) {
+            conversation.value.notes[idx] = data.note;
+        }
+        cancelEditNote();
+    } catch (error) {
+        noteError.value = error?.response?.data?.errors?.body?.[0] || error?.response?.data?.message || 'Unable to update note.';
+    } finally {
+        editingNoteSaving.value = false;
+    }
+};
+
+const deleteNote = async (note) => {
+    if (!conversation.value || deletingNoteId.value) return;
+
+    deletingNoteId.value = note.id;
+    noteError.value = '';
+
+    try {
+        await window.axios.delete(
+            route('author.conversations.notes.destroy', [conversation.value.id, note.id])
+        );
+        conversation.value.notes = (conversation.value.notes || []).filter((n) => n.id !== note.id);
+        if (editingNoteId.value === note.id) {
+            cancelEditNote();
+        }
+        confirmingDeleteNoteId.value = null;
+        emit('updated', conversation.value.id);
+    } catch (error) {
+        noteError.value = error?.response?.data?.message || 'Unable to delete note.';
+    } finally {
+        deletingNoteId.value = null;
+    }
+};
+
 const deleteConversation = async () => {
     if (!conversation.value || deleting.value) return;
 
@@ -342,8 +459,8 @@ const deleteConversation = async () => {
 </script>
 
 <template>
-    <Modal :show="show" max-width="3xl" @close="handleClose">
-        <div class="flex max-h-[90vh] flex-col bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+    <Modal :show="show" :close-on-click-outside="false" max-width="3xl" @close="handleClose">
+        <div class="flex h-[min(84vh,720px)] flex-col bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
             <!-- Header -->
             <div class="border-b border-slate-200 px-6 py-4 dark:border-slate-800">
                 <div class="flex items-start justify-between gap-4">
@@ -414,6 +531,91 @@ const deleteConversation = async () => {
                 </div>
             </div>
 
+            <!-- Modal Section Tabs -->
+            <nav
+                v-if="conversation && !loading && !loadError"
+                class="flex shrink-0 flex-wrap gap-1 border-b border-slate-200 bg-slate-50/60 px-6 dark:border-slate-800 dark:bg-slate-950/40"
+                role="tablist"
+                aria-label="Conversation sections"
+            >
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'details'"
+                    title="View metrics, visitor profile, and handoff clicks"
+                    @click="activeTab = 'details'"
+                    :class="[
+                        activeTab === 'details'
+                            ? 'border-[var(--color-primary)] text-[var(--color-primary-text)] font-semibold'
+                            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200',
+                        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs transition',
+                    ]"
+                >
+                    <UserIcon class="h-4 w-4" />
+                    <span>Conversation Details</span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'transcript'"
+                    title="View full conversation messages, leads, and 1-Click Teach"
+                    @click="activeTab = 'transcript'"
+                    :class="[
+                        activeTab === 'transcript'
+                            ? 'border-[var(--color-primary)] text-[var(--color-primary-text)] font-semibold'
+                            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200',
+                        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs transition',
+                    ]"
+                >
+                    <ChatBubbleLeftRightIcon class="h-4 w-4" />
+                    <span>Conversation Chat</span>
+                    <span class="rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {{ stats.totalMessages }}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'notes'"
+                    title="Add private internal follow-up notes for your team"
+                    @click="activeTab = 'notes'"
+                    :class="[
+                        activeTab === 'notes'
+                            ? 'border-[var(--color-primary)] text-[var(--color-primary-text)] font-semibold'
+                            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200',
+                        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs transition',
+                    ]"
+                >
+                    <PencilSquareIcon class="h-4 w-4" />
+                    <span>Notes</span>
+                    <span
+                        v-if="notesList.length > 0"
+                        class="rounded-full bg-[var(--color-primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-primary-text)] dark:bg-slate-800"
+                    >
+                        {{ notesList.length }}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'advanced'"
+                    title="Manage destructive actions like deleting this conversation"
+                    @click="activeTab = 'advanced'"
+                    :class="[
+                        activeTab === 'advanced'
+                            ? 'border-[var(--color-primary)] text-[var(--color-primary-text)] font-semibold'
+                            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200',
+                        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs transition',
+                    ]"
+                >
+                    <WrenchScrewdriverIcon class="h-4 w-4" />
+                    <span>Advanced</span>
+                </button>
+            </nav>
+
             <!-- Body -->
             <div class="hb-thin-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 <!-- Loading Skeleton -->
@@ -470,6 +672,8 @@ const deleteConversation = async () => {
                         <span>{{ actionError }}</span>
                     </div>
 
+                    <!-- TAB 2: Details & Visitor -->
+                    <div v-show="activeTab === 'details'" class="space-y-5">
                     <!-- Conversation Metrics Strip -->
                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
@@ -650,6 +854,44 @@ const deleteConversation = async () => {
                         </div>
                     </div>
 
+                    <!-- Email Handoff Activity -->
+                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+                        <div class="mb-2.5 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Email Handoff Activity
+                            </span>
+                            <span
+                                v-if="(conversation.handoff_clicks_count || 0) > 0 && !conversation.has_lead"
+                                class="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300"
+                            >
+                                Opened form without submitting
+                            </span>
+                        </div>
+                        <dl class="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3">
+                            <div>
+                                <dt class="text-[11px] font-medium text-slate-500 dark:text-slate-400">"Email the team" Clicks</dt>
+                                <dd class="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                                    {{ (conversation.handoff_clicks_count || 0).toLocaleString() }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Leads Submitted</dt>
+                                <dd class="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                                    {{ (conversation.leads?.length || 0).toLocaleString() }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Last Handoff Click</dt>
+                                <dd class="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                    {{ conversation.last_handoff_click_at ? formatRelativeTime(conversation.last_handoff_click_at) : '—' }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                    </div>
+
+                    <!-- TAB 1: Transcript (Default) -->
+                    <div v-show="activeTab === 'transcript'" class="space-y-5">
                     <!-- Lead Handoff Card(s) -->
                     <div
                         v-for="lead in conversation.leads || []"
@@ -795,6 +1037,7 @@ const deleteConversation = async () => {
                                             </span>
                                             <button
                                                 type="button"
+                                                title="Turn this unanswered question into a Knowledge Base Q&A"
                                                 class="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
                                                 @click="openTeachForm(msg, idx)"
                                             >
@@ -867,54 +1110,248 @@ const deleteConversation = async () => {
                             </div>
                         </div>
                     </div>
+                    </div>
+
+                    <!-- TAB 3: Private Author Notes -->
+                    <div v-show="activeTab === 'notes'" class="space-y-4">
+                        <form
+                            @submit.prevent="addNote"
+                            class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="conv-new-note" class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                    Private Team Note
+                                </label>
+                                <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                                    Internal only · Never shown to visitors
+                                </span>
+                            </div>
+                            <textarea
+                                id="conv-new-note"
+                                v-model="newNoteBody"
+                                rows="3"
+                                maxlength="2000"
+                                placeholder="e.g. Replied via Gmail with refund details, updated pricing docs..."
+                                class="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-border)]/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                            />
+                            <p v-if="noteError" class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
+                                {{ noteError }}
+                            </p>
+                            <div class="mt-3 flex items-center justify-between gap-2">
+                                <span class="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                                    {{ newNoteBody.length }} / 2000
+                                </span>
+                                <PrimaryButton :disabled="noteSaving || !newNoteBody.trim()" title="Save private note to this conversation">
+                                    {{ noteSaving ? 'Saving…' : 'Add Note' }}
+                                </PrimaryButton>
+                            </div>
+                        </form>
+
+                        <div v-if="notesList.length === 0" class="rounded-xl border border-dashed border-slate-200 p-8 text-center dark:border-slate-800">
+                            <PencilSquareIcon class="mx-auto h-7 w-7 text-slate-300 dark:text-slate-600" />
+                            <p class="mt-2 text-sm font-medium text-slate-700 dark:text-slate-300">No internal notes yet</p>
+                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                Log email follow-ups, customer context, or resolution details here.
+                            </p>
+                        </div>
+
+                        <div v-else class="space-y-3">
+                            <div
+                                v-for="note in notesList"
+                                :key="note.id"
+                                class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/60"
+                            >
+                                <div v-if="editingNoteId === note.id" class="space-y-2.5">
+                                    <textarea
+                                        v-model="editingNoteBody"
+                                        rows="3"
+                                        maxlength="2000"
+                                        class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                    />
+                                    <div class="flex items-center gap-2">
+                                        <PrimaryButton type="button" :disabled="editingNoteSaving || !editingNoteBody.trim()" @click="saveEditNote(note)">
+                                            {{ editingNoteSaving ? 'Saving…' : 'Save' }}
+                                        </PrimaryButton>
+                                        <SecondaryButton type="button" :disabled="editingNoteSaving" @click="cancelEditNote">
+                                            Cancel
+                                        </SecondaryButton>
+                                    </div>
+                                </div>
+                                <template v-else>
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                            {{ note.user?.name || 'Owner' }}
+                                            <span class="mx-1.5 font-normal text-slate-400">·</span>
+                                            <span class="font-normal text-slate-500 dark:text-slate-400" :title="formatDateTime(note.created_at)">
+                                                {{ formatRelativeTime(note.created_at) }}
+                                            </span>
+                                        </div>
+                                        <div class="flex shrink-0 items-center gap-1">
+                                            <template v-if="confirmingDeleteNoteId === note.id">
+                                                <span class="text-[11px] font-medium text-rose-700 dark:text-rose-300">Delete?</span>
+                                                <button
+                                                    type="button"
+                                                    :disabled="deletingNoteId === note.id"
+                                                    @click="deleteNote(note)"
+                                                    class="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                                                >
+                                                    {{ deletingNoteId === note.id ? '…' : 'Confirm' }}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    :disabled="deletingNoteId === note.id"
+                                                    @click="confirmingDeleteNoteId = null"
+                                                    class="rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </template>
+                                            <template v-else>
+                                                <button
+                                                    type="button"
+                                                    title="Edit note"
+                                                    @click="startEditNote(note)"
+                                                    class="rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    title="Delete note"
+                                                    :disabled="deletingNoteId === note.id"
+                                                    @click="confirmingDeleteNoteId = note.id"
+                                                    class="rounded-md px-2 py-0.5 text-[11px] font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                                        {{ note.body }}
+                                    </p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: Advanced -->
+                    <div v-show="activeTab === 'advanced'" class="space-y-4">
+                        <!-- Export Conversation -->
+                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+                            <div class="space-y-1">
+                                <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                    Download Conversation
+                                </h4>
+                                <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                    Export the complete conversation report—including visitor profile, metrics, handoff leads, chat transcript, citations, ratings, and optional private team notes.
+                                </p>
+                            </div>
+
+                            <label class="mt-3.5 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                                <input
+                                    v-model="exportIncludeNotes"
+                                    type="checkbox"
+                                    class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
+                                />
+                                <span>Include private team notes ({{ notesList.length }})</span>
+                            </label>
+
+                            <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    title="Download a formatted, printable HTML support report"
+                                    @click="exportConversation('html')"
+                                    class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:text-slate-950"
+                                >
+                                    <ArrowDownTrayIcon class="h-4 w-4" />
+                                    Download HTML
+                                </button>
+                                <button
+                                    type="button"
+                                    title="Download a clean plain text transcript"
+                                    @click="exportConversation('txt')"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
+                                >
+                                    <ArrowDownTrayIcon class="h-4 w-4" />
+                                    Download Text (.txt)
+                                </button>
+                                <button
+                                    type="button"
+                                    title="Download structured JSON data for backups or CRM"
+                                    @click="exportConversation('json')"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
+                                >
+                                    <ArrowDownTrayIcon class="h-4 w-4" />
+                                    Download JSON
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Danger Zone: Delete Conversation (Bottom) -->
+                        <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-5 dark:border-rose-900/60 dark:bg-rose-950/30">
+                            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="space-y-1">
+                                    <h4 class="text-sm font-semibold text-rose-900 dark:text-rose-200">
+                                        Delete Conversation
+                                    </h4>
+                                    <p class="text-xs leading-relaxed text-rose-800/90 dark:text-rose-300/90">
+                                        Permanently remove conversation <strong>#{{ conversation.id }}</strong>, including all visitor and AI messages, thumbs ratings, linked email handoff leads, and private team notes. This action cannot be undone.
+                                    </p>
+                                </div>
+
+                                <div class="shrink-0">
+                                    <div v-if="confirmingDelete" class="inline-flex flex-wrap items-center gap-2 rounded-lg border border-rose-300 bg-white px-3 py-2 dark:border-rose-800 dark:bg-slate-900">
+                                        <span class="text-xs font-semibold text-rose-800 dark:text-rose-200">Delete permanently?</span>
+                                        <DangerButton
+                                            type="button"
+                                            class="!px-3 !py-1.5 !text-xs"
+                                            :disabled="deleting"
+                                            @click="deleteConversation"
+                                        >
+                                            {{ deleting ? 'Deleting…' : 'Confirm' }}
+                                        </DangerButton>
+                                        <button
+                                            type="button"
+                                            :disabled="deleting"
+                                            class="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                                            @click="confirmingDelete = false"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                    <button
+                                        v-else
+                                        type="button"
+                                        :disabled="resolving || deleting"
+                                        title="Permanently delete this conversation and its data"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-sm transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/60 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                                        @click="confirmingDelete = true"
+                                    >
+                                        <TrashIcon class="h-4 w-4" />
+                                        Delete Conversation
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </template>
             </div>
 
             <!-- Footer Operations -->
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
                 <div class="flex flex-wrap items-center gap-2">
                     <button
                         v-if="conversation?.has_unanswered"
                         type="button"
                         :disabled="resolving || deleting"
+                        title="Clear unanswered flags and mark this thread resolved"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
                         @click="markResolved"
                     >
                         <CheckCircleIcon class="h-4 w-4" />
                         {{ resolving ? 'Resolving…' : 'Mark Resolved' }}
                     </button>
-
-                    <template v-if="conversation">
-                        <div v-if="confirmingDelete" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 dark:border-rose-900/60 dark:bg-rose-950/60">
-                            <span class="text-xs font-medium text-rose-800 dark:text-rose-200">Delete permanently?</span>
-                            <DangerButton
-                                type="button"
-                                class="!px-2.5 !py-1 !text-xs"
-                                :disabled="deleting"
-                                @click="deleteConversation"
-                            >
-                                {{ deleting ? 'Deleting…' : 'Confirm' }}
-                            </DangerButton>
-                            <button
-                                type="button"
-                                :disabled="deleting"
-                                class="rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"
-                                @click="confirmingDelete = false"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                        <button
-                            v-else
-                            type="button"
-                            :disabled="resolving || deleting"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/60 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                            @click="confirmingDelete = true"
-                        >
-                            <TrashIcon class="h-4 w-4" />
-                            Delete Conversation
-                        </button>
-                    </template>
                 </div>
 
                 <SecondaryButton type="button" @click="handleClose">

@@ -11,13 +11,15 @@ const DEFAULTS = {
     container: null,
     open: false,
     name: 'HelpKiwi',
-    accentColor: '#2563eb',
+    accentColor: '#6dbb1a',
+    accentTextColor: '',
     theme: 'auto',
     position: 'bottom-right',
     greeting: 'Hi! How can I help you today?',
     starterQuestions: [],
     showBadge: true,
     handoffEnabled: true,
+    csatEnabled: true,
     avatarUrl: '',
     placeholder: 'Ask a question...',
     collectVisitorName: 'off',
@@ -84,12 +86,14 @@ function normalizeOptions(raw = {}) {
         ['open', 'open'],
         ['name', 'name'],
         ['accentColor', 'accent_color'],
+        ['accentTextColor', 'accent_text_color'],
         ['theme', 'theme'],
         ['position', 'position'],
         ['greeting', 'greeting'],
         ['starterQuestions', 'starter_questions'],
         ['showBadge', 'show_badge'],
         ['handoffEnabled', 'handoff_enabled'],
+        ['csatEnabled', 'csat_enabled'],
         ['avatarUrl', 'avatar_url'],
         ['placeholder', 'placeholder'],
         ['collectVisitorName', 'collect_visitor_name'],
@@ -193,9 +197,13 @@ class HelpKiwiInstance {
         this.isOpen = Boolean(this.settings.open);
         this.isSending = false;
         this.hasInteracted = false;
+        this.aiRepliesCount = 0;
         this.conversationId = null;
         this.lastUserMessage = '';
         this.handoffOpen = false;
+        this.csatPromptOpen = false;
+        this.csatDismissed = false;
+        this.csatCardEl = null;
         this.previewPrechatDismissed = false;
         const storageScope = this.settings.siteKey || this.settings.demoToken || 'preview';
         this.sessionId = getOrCreateSessionId(storageScope);
@@ -435,8 +443,13 @@ class HelpKiwiInstance {
     _applySettings() {
         const s = this.settings;
         const accent = sanitizeColor(s.accentColor);
+        const accentFg = s.accentTextColor && /^#[0-9a-fA-F]{6}$/.test(String(s.accentTextColor).trim())
+            ? String(s.accentTextColor).trim()
+            : '#ffffff';
         this.host.style.setProperty('--hb-accent', accent);
         this.root.style.setProperty('--hb-accent', accent);
+        this.host.style.setProperty('--hb-accent-fg', accentFg);
+        this.root.style.setProperty('--hb-accent-fg', accentFg);
 
         const theme = ['light', 'dark', 'auto'].includes(s.theme) ? s.theme : 'auto';
         this.root.setAttribute('data-theme', theme);
@@ -815,6 +828,7 @@ class HelpKiwiInstance {
             if (result.conversation_id) {
                 this.conversationId = result.conversation_id;
             }
+            this.aiRepliesCount += 1;
 
             const shouldOfferHandoff = Boolean(result.offer_handoff || result.unanswered);
             const replyText =
@@ -928,9 +942,41 @@ class HelpKiwiInstance {
         }
     }
 
+    _trackHandoffClick() {
+        if (this.settings.preview || this.settings.demoToken || !this.settings.siteKey) return;
+
+        try {
+            const url = `${this.settings.apiBase}/api/widget/${encodeURIComponent(this.settings.siteKey)}/handoff-click`;
+            fetch(url, {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                    conversation_id: this.conversationId,
+                    session_id: this.sessionId,
+                    page_url: window.location.href,
+                    page_title: document.title || '',
+                }),
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (data && data.conversation_id && !this.conversationId) {
+                        this.conversationId = data.conversation_id;
+                    }
+                })
+                .catch(() => {});
+        } catch {
+            // Silently ignore telemetry errors
+        }
+    }
+
     _openHandoffForm() {
         if (!this.settings.handoffEnabled || this.handoffOpen) return;
         this.handoffOpen = true;
+        this._trackHandoffClick();
 
         const form = document.createElement('form');
         form.className = 'hb-handoff';
@@ -1075,7 +1121,154 @@ class HelpKiwiInstance {
         }, 50);
     }
 
-    close() {
+    _shouldOfferCsat() {
+        return (
+            Boolean(this.settings.csatEnabled) &&
+            !this.settings.preview &&
+            !this.settings.demoToken &&
+            Boolean(this.settings.siteKey) &&
+            Boolean(this.conversationId) &&
+            this.aiRepliesCount > 0 &&
+            !this.csatDismissed &&
+            !this.csatPromptOpen
+        );
+    }
+
+    _openCsatPrompt() {
+        this.csatPromptOpen = true;
+        let selected = 0;
+
+        const card = document.createElement('form');
+        card.className = 'hb-csat';
+
+        const title = document.createElement('div');
+        title.className = 'hb-csat-title';
+        title.textContent = 'How helpful was this chat?';
+        card.appendChild(title);
+
+        const starsRow = document.createElement('div');
+        starsRow.className = 'hb-csat-stars';
+        starsRow.setAttribute('role', 'radiogroup');
+        starsRow.setAttribute('aria-label', 'Rate this conversation from 1 to 5 stars');
+
+        const starBtns = [];
+        const paintStars = (n) => {
+            starBtns.forEach((btn, i) => {
+                const active = i < n;
+                btn.classList.toggle('hb-star-active', active);
+                btn.setAttribute('aria-checked', i + 1 === selected ? 'true' : 'false');
+            });
+        };
+
+        for (let i = 1; i <= 5; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'hb-star-btn';
+            btn.textContent = '★';
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-label', `${i} ${i === 1 ? 'star' : 'stars'}`);
+            btn.setAttribute('aria-checked', 'false');
+            btn.addEventListener('mouseenter', () => paintStars(i));
+            btn.addEventListener('mouseleave', () => paintStars(selected));
+            btn.addEventListener('click', () => {
+                selected = i;
+                paintStars(selected);
+                submitBtn.disabled = false;
+            });
+            starBtns.push(btn);
+            starsRow.appendChild(btn);
+        }
+        card.appendChild(starsRow);
+
+        const commentInput = document.createElement('input');
+        commentInput.type = 'text';
+        commentInput.maxLength = 500;
+        commentInput.className = 'hb-field';
+        commentInput.placeholder = 'Anything we can improve? (optional)';
+        commentInput.setAttribute('aria-label', 'Optional feedback comment');
+        card.appendChild(commentInput);
+
+        const actions = document.createElement('div');
+        actions.className = 'hb-handoff-actions';
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'hb-btn hb-btn-primary';
+        submitBtn.textContent = 'Submit & Close';
+        submitBtn.disabled = true;
+
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.className = 'hb-btn hb-btn-ghost';
+        skipBtn.textContent = 'Skip & Close';
+        skipBtn.addEventListener('click', () => {
+            this.csatDismissed = true;
+            this._removeCsatCard();
+            this.close(true);
+        });
+
+        actions.appendChild(submitBtn);
+        actions.appendChild(skipBtn);
+        card.appendChild(actions);
+
+        card.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (selected < 1 || selected > 5) return;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending…';
+            this.csatDismissed = true;
+
+            try {
+                const url = `${this.settings.apiBase}/api/widget/${encodeURIComponent(this.settings.siteKey)}/conversations/${encodeURIComponent(this.conversationId)}/rate`;
+                await fetch(url, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({
+                        session_id: this.sessionId,
+                        rating: selected,
+                        comment: commentInput.value.trim() || null,
+                    }),
+                });
+            } catch {
+                // Silently ignore transient rating errors
+            }
+
+            title.textContent = 'Thanks for your feedback!';
+            starsRow.classList.add('hb-hidden');
+            commentInput.classList.add('hb-hidden');
+            actions.classList.add('hb-hidden');
+            setTimeout(() => {
+                this._removeCsatCard();
+                this.close(true);
+            }, 600);
+        });
+
+        this.csatCardEl = card;
+        this.messagesEl.appendChild(card);
+        this._scrollToBottom();
+    }
+
+    _removeCsatCard() {
+        this.csatPromptOpen = false;
+        if (this.csatCardEl && this.csatCardEl.parentNode) {
+            this.csatCardEl.parentNode.removeChild(this.csatCardEl);
+        }
+        this.csatCardEl = null;
+    }
+
+    close(force = false) {
+        if (!force && this._shouldOfferCsat()) {
+            this._openCsatPrompt();
+            return;
+        }
+        if (this.csatPromptOpen) {
+            this.csatDismissed = true;
+            this._removeCsatCard();
+        }
         this.isOpen = false;
         this.panel.classList.remove('hb-open');
         this.launcherBtn.setAttribute('aria-expanded', 'false');

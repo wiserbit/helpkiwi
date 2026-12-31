@@ -20,13 +20,13 @@ const props = defineProps({
 });
 
 const tabs = [
-    { name: 'Overview', routeName: 'author.sites.show', icon: Squares2X2Icon },
-    { name: 'Embed', routeName: 'author.sites.embed', icon: CodeBracketIcon },
-    { name: 'Knowledge Base', routeName: 'author.sites.knowledge', icon: BookOpenIcon },
-    { name: 'Widget Designer', routeName: 'author.sites.designer', icon: PaintBrushIcon },
-    { name: 'Conversations & Leads', routeName: 'author.sites.conversations', icon: ChatBubbleLeftRightIcon },
-    { name: 'Security', routeName: 'author.sites.security', icon: ShieldCheckIcon },
-    { name: 'Advanced', routeName: 'author.sites.advanced', icon: WrenchScrewdriverIcon },
+    { name: 'Overview', routeName: 'author.sites.show', icon: Squares2X2Icon, tooltip: 'Site summary, status, and quick actions' },
+    { name: 'Embed', routeName: 'author.sites.embed', icon: CodeBracketIcon, tooltip: 'Copy your 1-line script and install guide' },
+    { name: 'Knowledge Base', routeName: 'author.sites.knowledge', icon: BookOpenIcon, tooltip: 'Manage crawled pages, Q&A snippets, and files' },
+    { name: 'Widget Designer', routeName: 'author.sites.designer', icon: PaintBrushIcon, tooltip: 'Customize widget colors, greeting, and AI behavior' },
+    { name: 'Conversations & Leads', routeName: 'author.sites.conversations', icon: ChatBubbleLeftRightIcon, tooltip: 'Review this site\'s chats and captured leads' },
+    { name: 'Security', routeName: 'author.sites.security', icon: ShieldCheckIcon, tooltip: 'Restrict allowed domains and business hours' },
+    { name: 'Advanced', routeName: 'author.sites.advanced', icon: WrenchScrewdriverIcon, tooltip: 'Scheduled recrawls, exclusions, and site deletion' },
 ];
 
 const mobileOptions = computed(() =>
@@ -83,6 +83,7 @@ const navigateMobile = (routeName) => {
                 v-for="tab in tabs"
                 :key="tab.routeName"
                 :href="route(tab.routeName, site.id)"
+                :title="tab.tooltip"
                 :class="[
                     route().current(tab.routeName)
                         ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'

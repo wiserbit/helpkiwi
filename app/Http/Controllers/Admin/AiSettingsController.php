@@ -56,6 +56,7 @@ class AiSettingsController extends Controller
             'blocklist_enabled' => ['nullable', 'boolean'],
             'blocklist_words' => ['nullable', 'string', 'max:10000'],
             'public_widget_site_key' => ['nullable', 'string', 'max:64'],
+            'csat_enabled' => ['nullable', 'boolean'],
         ]);
 
         $this->aiSettings->update($validated, $request->user());

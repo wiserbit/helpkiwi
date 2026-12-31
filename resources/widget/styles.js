@@ -216,7 +216,8 @@ export function getWidgetStyles() {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #bbf7d0;
+  background: currentColor;
+  opacity: 0.85;
   flex-shrink: 0;
 }
 
@@ -706,6 +707,48 @@ export function getWidgetStyles() {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.hb-csat {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hb-border);
+  background: var(--hb-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-csat-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hb-text);
+  text-align: center;
+}
+
+.hb-csat-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.hb-star-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+  padding: 2px 3px;
+  color: var(--hb-border);
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.hb-star-btn.hb-star-active,
+.hb-star-btn:hover {
+  color: #f59e0b;
+  transform: scale(1.1);
+}
+
 
 .hb-badge {
   text-align: center;

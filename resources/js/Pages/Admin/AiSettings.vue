@@ -41,6 +41,7 @@ const form = useForm({
     blocklist_enabled: Boolean(props.settings.blocklist_enabled ?? true),
     blocklist_words: props.settings.blocklist_words ?? '',
     public_widget_site_key: props.settings.public_widget_site_key ?? '',
+    csat_enabled: Boolean(props.settings.csat_enabled ?? true),
 });
 
 const testing = ref(false);
@@ -312,6 +313,17 @@ const runConnectionTest = async () => {
                                 class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
                             />
                             <span>Format AI Replies with Markdown</span>
+                        </label>
+                        <label
+                            class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                            title="Show a gentle 1–5 star rating card when visitors close the widget after chatting"
+                        >
+                            <input
+                                v-model="form.csat_enabled"
+                                type="checkbox"
+                                class="h-4 w-4 rounded border-slate-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-600 dark:bg-slate-800"
+                            />
+                            <span>Collect Conversation CSAT (1–5 ★ on close)</span>
                         </label>
                     </div>
                 </div>

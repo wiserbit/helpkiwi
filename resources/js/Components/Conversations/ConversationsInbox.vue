@@ -29,6 +29,7 @@ import {
     DevicePhoneMobileIcon,
     DeviceTabletIcon,
     CpuChipIcon,
+    PencilSquareIcon,
 } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
@@ -83,10 +84,10 @@ watch(
 );
 
 const categoryTabs = computed(() => [
-    { key: 'all', label: 'All', count: props.counts?.all ?? 0 },
-    { key: 'answered', label: 'Answered', count: props.counts?.answered ?? 0 },
-    { key: 'unanswered', label: 'Unanswered', count: props.counts?.unanswered ?? 0 },
-    { key: 'leads', label: 'Has Lead Email', count: props.counts?.leads ?? 0 },
+    { key: 'all', label: 'All', count: props.counts?.all ?? 0, tooltip: 'Show all visitor conversations' },
+    { key: 'answered', label: 'Answered', count: props.counts?.answered ?? 0, tooltip: 'Conversations fully answered by your AI' },
+    { key: 'unanswered', label: 'Unanswered', count: props.counts?.unanswered ?? 0, tooltip: 'Questions your AI could not answer yet' },
+    { key: 'leads', label: 'Has Lead Email', count: props.counts?.leads ?? 0, tooltip: 'Conversations with a captured visitor email' },
 ]);
 
 const siteSelectOptions = computed(() => [
@@ -290,6 +291,7 @@ const cleanLinkLabel = (label) =>
                     v-for="tab in categoryTabs"
                     :key="tab.key"
                     type="button"
+                    :title="tab.tooltip"
                     :class="[
                         selectedCategory === tab.key
                             ? 'bg-[var(--color-primary)] text-white shadow-sm dark:text-slate-950'
@@ -335,6 +337,7 @@ const cleanLinkLabel = (label) =>
 
                 <a
                     :href="exportCsvUrl"
+                    title="Download filtered conversations as a CSV file"
                     class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary-border)] hover:bg-[var(--color-primary-soft)]/50 hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[var(--color-primary-border)] dark:hover:bg-slate-800"
                 >
                     <ArrowDownTrayIcon class="h-4 w-4" />
@@ -540,6 +543,24 @@ const cleanLinkLabel = (label) =>
                                 >
                                     <EnvelopeIcon class="h-3 w-3" />
                                     Lead
+                                </span>
+
+                                <span
+                                    v-else-if="Number(conv.handoff_clicks_count || 0) > 0"
+                                    title="Visitor clicked Email the team but did not submit"
+                                    class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300"
+                                >
+                                    <EnvelopeIcon class="h-3 w-3" />
+                                    Clicked Email ({{ conv.handoff_clicks_count }})
+                                </span>
+
+                                <span
+                                    v-if="Number(conv.notes_count || 0) > 0"
+                                    :title="`${conv.notes_count} private team ${conv.notes_count === 1 ? 'note' : 'notes'}`"
+                                    class="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/60 dark:text-violet-300"
+                                >
+                                    <PencilSquareIcon class="h-3 w-3" />
+                                    {{ conv.notes_count }}
                                 </span>
 
                                 <span

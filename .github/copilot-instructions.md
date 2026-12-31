@@ -13,6 +13,7 @@
 ## HelpKiwi Domain & UI Invariants
 
 - **Site split:** Public marketing, SEO landing pages, docs, help, and legal pages (`/`, `/chat-widget`, `/wordpress`, `/shopify`, `/html`, `/pricing`, `/docs`, `/help`, `/terms`, `/privacy`, `/contact`) are server-rendered Blade views; Owner Dashboard (`/author/*`) and Admin (`/admin/*`) are Inertia Vue 3 (`noindex, nofollow`).
+- **Full-Circle Help Workflow (Core Product Loop):** Every conversation follows a complete end-to-end support lifecycle: **Instant AI Answer** (grounded + clickable citations + 👍/👎 ratings) → **Email Handoff & Intent Tracking** (`handoff_clicks_count` logs `"Email the team"` opens even if unsubmitted; submitted leads email the owner a 3-bullet AI summary via `LeadHandoffMail`) → **Owner Follow-Up & Self-Improvement** (tabbed `ConversationDetailModal` with **Transcript**, **Details & Visitor**, and private timestamped **Notes**, plus **1-Click Teach Widget** and **Mark Resolved**).
 - **House UI Kit:**
   - Signature luminous **HelpKiwi Green** + obsidian/slate contrast (`theme-success`), synced `System` (default) / `Light` / `Dark` mode via `localStorage` (`theme`) between `/` and `/author/settings`.
   - Use `HelpPopover.vue` (`[?]`) on dashboard/modal/admin inputs, `ComboSelect.vue` instead of native `<select>`, and polished `<dialog>` `Modal.vue`.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Author;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
+use App\Models\ConversationNote;
 use App\Models\Lead;
 use App\Models\Message;
 use App\Models\Site;
@@ -69,12 +70,83 @@ class ConversationController extends Controller
             'site:id,user_id,name,primary_url',
             'messages' => fn ($q) => $q->orderBy('id'),
             'leads' => fn ($q) => $q->orderByDesc('id'),
+            'notes' => fn ($q) => $q->with('user:id,name')->orderByDesc('id'),
         ]);
 
         Gate::authorize('view', $conversation->site);
 
         return response()->json([
             'conversation' => $conversation,
+        ]);
+    }
+
+    public function storeNote(Request $request, Conversation $conversation): JsonResponse
+    {
+        $site = $conversation->site;
+        Gate::authorize('update', $site);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $note = $conversation->notes()->create([
+            'user_id' => $request->user()->id,
+            'body' => trim($validated['body']),
+        ]);
+
+        $note->load('user:id,name');
+
+        $this->activity->record(
+            user: $request->user(),
+            event: 'conversation.note_added',
+            title: "Added note on conversation #{$conversation->id}",
+            site: $site,
+            summary: Str::limit($note->body, 140),
+            metadata: [
+                'conversation_id' => $conversation->id,
+                'note_id' => $note->id,
+            ],
+            ipAddress: $request->ip(),
+        );
+
+        return response()->json([
+            'note' => $note,
+        ], 201);
+    }
+
+    public function updateNote(Request $request, Conversation $conversation, ConversationNote $note): JsonResponse
+    {
+        $site = $conversation->site;
+        Gate::authorize('update', $site);
+
+        abort_if($note->conversation_id !== $conversation->id, 404);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $note->update([
+            'body' => trim($validated['body']),
+        ]);
+
+        $note->load('user:id,name');
+
+        return response()->json([
+            'note' => $note,
+        ]);
+    }
+
+    public function destroyNote(Request $request, Conversation $conversation, ConversationNote $note): JsonResponse
+    {
+        $site = $conversation->site;
+        Gate::authorize('update', $site);
+
+        abort_if($note->conversation_id !== $conversation->id, 404);
+
+        $note->delete();
+
+        return response()->json([
+            'ok' => true,
         ]);
     }
 
@@ -383,6 +455,8 @@ class ConversationController extends Controller
                 'conversations.page_title',
                 'conversations.has_unanswered',
                 'conversations.has_lead',
+                'conversations.handoff_clicks_count',
+                'conversations.last_handoff_click_at',
                 'conversations.last_message_at',
                 'conversations.created_at',
                 'conversations.country_code',
@@ -393,7 +467,7 @@ class ConversationController extends Controller
                 'conversations.referrer_url',
             ])
             ->with(['site:id,name'])
-            ->withCount('messages')
+            ->withCount(['messages', 'notes'])
             ->addSelect([
                 'preview_question' => Message::query()
                     ->select('content')

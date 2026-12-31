@@ -462,6 +462,7 @@ const saveExclusions = () => {
                     <button
                         type="button"
                         @click="openUrlModal"
+                        title="Crawl and index one specific page URL"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                         <LinkIcon class="h-4 w-4 text-[var(--color-primary)]" />
@@ -470,6 +471,7 @@ const saveExclusions = () => {
                     <button
                         type="button"
                         @click="openUploadModal"
+                        title="Add a local Markdown or text document"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                         <ArrowUpTrayIcon class="h-4 w-4 text-[var(--color-primary)]" />
@@ -478,6 +480,7 @@ const saveExclusions = () => {
                     <button
                         type="button"
                         @click="showCrawlModal = true"
+                        title="Scan your website to refresh AI knowledge"
                         class="inline-flex items-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 dark:text-slate-950"
                     >
                         <ArrowPathIcon class="h-4 w-4" />
@@ -486,10 +489,11 @@ const saveExclusions = () => {
                     <button
                         type="button"
                         @click="showTestAiModal = true"
+                        title="Test your AI widget in a sandbox"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
                     >
                         <SparklesIcon class="h-4 w-4 text-[var(--color-primary)]" />
-                        Test AI
+                        Preview Chat
                     </button>
                 </div>
             </template>
@@ -657,6 +661,7 @@ const saveExclusions = () => {
                         <button
                             type="button"
                             @click="openGapTeachModal(gap)"
+                            title="Turn this unanswered question into a Knowledge Base Q&A"
                             class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:text-slate-950"
                         >
                             <SparklesIcon class="h-3.5 w-3.5" />
@@ -873,7 +878,7 @@ const saveExclusions = () => {
                         />
                         <InputError :message="newSnippetForm.errors.answer" class="mt-1" />
                     </div>
-                    <PrimaryButton :disabled="newSnippetForm.processing">
+                    <PrimaryButton :disabled="newSnippetForm.processing" title="Manually teach the AI a specific answer">
                         <PlusIcon class="mr-1.5 h-4 w-4" />
                         Add Q&amp;A Snippet
                     </PrimaryButton>

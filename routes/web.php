@@ -96,6 +96,9 @@ Route::prefix('author')->name('author.')->middleware(['auth'])->group(function (
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
         Route::patch('/conversations/{conversation}/resolve', [ConversationController::class, 'resolve'])->name('conversations.resolve');
         Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy'])->name('conversations.destroy');
+        Route::post('/conversations/{conversation}/notes', [ConversationController::class, 'storeNote'])->name('conversations.notes.store');
+        Route::patch('/conversations/{conversation}/notes/{note}', [ConversationController::class, 'updateNote'])->name('conversations.notes.update');
+        Route::delete('/conversations/{conversation}/notes/{note}', [ConversationController::class, 'destroyNote'])->name('conversations.notes.destroy');
 
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 

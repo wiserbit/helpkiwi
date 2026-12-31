@@ -116,6 +116,7 @@ const simulatePlan = (planKey) => {
                             <button
                                 type="button"
                                 @click="startCheckout(key, 'stripe')"
+                                :title="`Subscribe to ${plan.name} using Stripe checkout`"
                                 class="w-full rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 dark:text-slate-950"
                             >
                                 Upgrade with Stripe
@@ -123,6 +124,7 @@ const simulatePlan = (planKey) => {
                             <button
                                 type="button"
                                 @click="startCheckout(key, 'paypal')"
+                                :title="`Subscribe to ${plan.name} using PayPal`"
                                 class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                             >
                                 Pay with PayPal
@@ -151,6 +153,7 @@ const simulatePlan = (planKey) => {
                         type="button"
                         @click="simulatePlan(key)"
                         :disabled="currentPlan === key"
+                        :title="`Simulate ${plan.name} plan limits in local dev`"
                         class="rounded-lg border border-amber-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
                     >
                         Switch to {{ plan.name }} (${{ plan.price_monthly }})

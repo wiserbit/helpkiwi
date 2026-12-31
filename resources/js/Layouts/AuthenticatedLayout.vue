@@ -25,12 +25,12 @@ const user = computed(() => page.props.auth?.user || {});
 const flashStatus = computed(() => page.props.flash?.status || null);
 
 const navigation = [
-    { name: 'Dashboard', routeName: 'author.dashboard', activePatterns: ['author.dashboard'], icon: HomeIcon },
-    { name: 'Sites', routeName: 'author.sites.index', activePatterns: ['author.sites.*'], icon: GlobeAltIcon },
-    { name: 'Conversations & Leads', routeName: 'author.conversations.index', activePatterns: ['author.conversations.*'], icon: ChatBubbleLeftRightIcon },
-    { name: 'Activity Log', routeName: 'author.activity.index', activePatterns: ['author.activity.*'], icon: ClockIcon },
-    { name: 'Plans & Billing', routeName: 'author.plans.index', activePatterns: ['author.plans.*'], icon: CreditCardIcon },
-    { name: 'Settings', routeName: 'author.settings', activePatterns: ['author.profile.*', 'author.settings'], icon: Cog6ToothIcon },
+    { name: 'Dashboard', routeName: 'author.dashboard', activePatterns: ['author.dashboard'], icon: HomeIcon, tooltip: 'Overview of your sites, replies, and usage' },
+    { name: 'Sites', routeName: 'author.sites.index', activePatterns: ['author.sites.*'], icon: GlobeAltIcon, tooltip: 'Manage your websites and AI widgets' },
+    { name: 'Conversations & Leads', routeName: 'author.conversations.index', activePatterns: ['author.conversations.*'], icon: ChatBubbleLeftRightIcon, tooltip: 'View visitor chats, ratings, and email leads' },
+    { name: 'Activity Log', routeName: 'author.activity.index', activePatterns: ['author.activity.*'], icon: ClockIcon, tooltip: 'Audit trail of your account and site actions' },
+    { name: 'Plans & Billing', routeName: 'author.plans.index', activePatterns: ['author.plans.*'], icon: CreditCardIcon, tooltip: 'View your plan limits and upgrade options' },
+    { name: 'Settings', routeName: 'author.settings', activePatterns: ['author.profile.*', 'author.settings'], icon: Cog6ToothIcon, tooltip: 'Manage your profile, password, and theme' },
 ];
 
 const isNavActive = (patterns) => patterns.some((pattern) => route().current(pattern));
@@ -92,6 +92,7 @@ const isNavActive = (patterns) => patterns.some((pattern) => route().current(pat
                     v-for="item in navigation"
                     :key="item.name"
                     :href="route(item.routeName)"
+                    :title="item.tooltip"
                     :class="[
                         isNavActive(item.activePatterns)
                             ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-text)] font-semibold'
@@ -108,6 +109,7 @@ const isNavActive = (patterns) => patterns.some((pattern) => route().current(pat
                 <Link
                     v-if="user.is_admin"
                     :href="route('admin.dashboard')"
+                    title="Open global system and AI administration"
                     class="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-950"
                 >
                     <ShieldCheckIcon class="h-4 w-4" />
@@ -116,6 +118,7 @@ const isNavActive = (patterns) => patterns.some((pattern) => route().current(pat
                 <a
                     href="/docs"
                     target="_blank"
+                    title="Open platform setup guides in a new tab"
                     class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
                 >
                     <span>Install Docs</span>
@@ -143,6 +146,7 @@ const isNavActive = (patterns) => patterns.some((pattern) => route().current(pat
                     <Link
                         v-if="user.is_admin"
                         :href="route('admin.dashboard')"
+                        title="Open global system and AI administration"
                         class="hidden items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-950 sm:inline-flex"
                     >
                         <ShieldCheckIcon class="h-3.5 w-3.5" />

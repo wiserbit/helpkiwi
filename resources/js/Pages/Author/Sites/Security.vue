@@ -100,6 +100,7 @@ const regenerateKey = () => {
                             <button
                                 type="button"
                                 @click="regenerateKey"
+                                title="Revoke the current key and generate a new one"
                                 class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950"
                             >
                                 Regenerate Key

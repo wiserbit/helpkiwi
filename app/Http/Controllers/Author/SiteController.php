@@ -267,6 +267,7 @@ class SiteController extends Controller
         $validated = $request->validate([
             'position' => ['sometimes', Rule::in(['bottom-right', 'bottom-left'])],
             'accent_color' => ['sometimes', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'accent_text_color' => ['sometimes', 'nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'theme' => ['sometimes', Rule::in(['light', 'dark', 'auto'])],
             'greeting' => ['sometimes', 'string', 'max:300'],
             'starter_questions' => ['sometimes', 'array', 'max:3'],
@@ -277,6 +278,7 @@ class SiteController extends Controller
             'collect_visitor_email' => ['sometimes', Rule::in(['off', 'optional', 'required'])],
             'prechat_intro' => ['sometimes', 'nullable', 'string', 'max:200'],
             'custom_instructions' => ['sometimes', 'nullable', 'string', 'max:600'],
+            'handoff_enabled' => ['sometimes', 'boolean'],
         ]);
 
         if (array_key_exists('prechat_intro', $validated)) {

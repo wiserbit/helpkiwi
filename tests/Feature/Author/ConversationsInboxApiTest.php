@@ -385,4 +385,58 @@ class ConversationsInboxApiTest extends TestCase
         $this->assertStringContainsString('Fallback Lead', $csv);
         $this->assertStringContainsString('fallback@example.org', $csv);
     }
+
+    public function test_owner_can_create_update_and_delete_conversation_notes_with_isolation(): void
+    {
+        $owner = User::factory()->create(['name' => 'Site Owner']);
+        $intruder = User::factory()->create();
+
+        $site = Site::factory()->for($owner)->create(['name' => 'SupportHub']);
+        $conv = Conversation::factory()->for($site)->create([
+            'page_title' => 'Refund Request',
+            'handoff_clicks_count' => 2,
+        ]);
+
+        // Intruder cannot add notes
+        $this->actingAs($intruder)
+            ->postJson(route('author.conversations.notes.store', $conv), [
+                'body' => 'Unauthorized note',
+            ])
+            ->assertForbidden();
+
+        // Owner adds a private note
+        $created = $this->actingAs($owner)
+            ->postJson(route('author.conversations.notes.store', $conv), [
+                'body' => 'Replied via Gmail and issued refund.',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('note.body', 'Replied via Gmail and issued refund.')
+            ->assertJsonPath('note.user.name', 'Site Owner');
+
+        $noteId = $created->json('note.id');
+
+        // Conversation detail returns notes + handoff_clicks_count
+        $this->actingAs($owner)
+            ->getJson(route('author.conversations.show', $conv))
+            ->assertOk()
+            ->assertJsonPath('conversation.handoff_clicks_count', 2)
+            ->assertJsonCount(1, 'conversation.notes')
+            ->assertJsonPath('conversation.notes.0.id', $noteId);
+
+        // Owner edits the note
+        $this->actingAs($owner)
+            ->patchJson(route('author.conversations.notes.update', [$conv, $noteId]), [
+                'body' => 'Replied via Gmail — customer confirmed refund received.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('note.body', 'Replied via Gmail — customer confirmed refund received.');
+
+        // Owner deletes the note
+        $this->actingAs($owner)
+            ->deleteJson(route('author.conversations.notes.destroy', [$conv, $noteId]))
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->assertDatabaseMissing('conversation_notes', ['id' => $noteId]);
+    }
 }

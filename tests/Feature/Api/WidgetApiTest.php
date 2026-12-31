@@ -485,4 +485,81 @@ class WidgetApiTest extends TestCase
                 && ! str_contains($joined, "Maya\n");
         });
     }
+
+    public function test_handoff_click_tracks_intent_clicks_on_conversation(): void
+    {
+        $user = User::factory()->create();
+        $site = Site::factory()->for($user)->create([
+            'allowed_domains' => ['acme.test'],
+        ]);
+
+        // First click creates conversation if visitor clicked before chatting
+        $first = $this->withHeaders(['Origin' => 'https://acme.test'])
+            ->postJson("/api/widget/{$site->site_key}/handoff-click", [
+                'session_id' => 'sess-handoff-01',
+                'page_url' => 'https://acme.test/pricing',
+                'page_title' => 'Pricing',
+            ]);
+
+        $first->assertOk()
+            ->assertJson(['ok' => true, 'handoff_clicks_count' => 1]);
+
+        $convId = $first->json('conversation_id');
+        $this->assertNotNull($convId);
+
+        // Second click increments existing conversation counter
+        $second = $this->withHeaders(['Origin' => 'https://acme.test'])
+            ->postJson("/api/widget/{$site->site_key}/handoff-click", [
+                'conversation_id' => $convId,
+                'session_id' => 'sess-handoff-01',
+                'page_url' => 'https://acme.test/pricing',
+            ]);
+
+        $second->assertOk()
+            ->assertJson(['ok' => true, 'conversation_id' => $convId, 'handoff_clicks_count' => 2]);
+
+        $conv = Conversation::findOrFail($convId);
+        $this->assertSame(2, $conv->handoff_clicks_count);
+        $this->assertNotNull($conv->last_handoff_click_at);
+    }
+
+    public function test_rate_conversation_persists_csat_and_verifies_session_id(): void
+    {
+        $user = User::factory()->create();
+        $site = Site::factory()->for($user)->create([
+            'allowed_domains' => ['acme.test'],
+        ]);
+
+        $conv = Conversation::factory()->for($site)->create([
+            'visitor_session_id' => 'sess-csat-123',
+        ]);
+
+        // Mismatched session_id is rejected
+        $this->withHeaders(['Origin' => 'https://acme.test'])
+            ->postJson("/api/widget/{$site->site_key}/conversations/{$conv->id}/rate", [
+                'session_id' => 'wrong-session',
+                'rating' => 5,
+                'comment' => 'Spoofed',
+            ])
+            ->assertNotFound();
+
+        // Matching session_id saves 1-5 star rating + optional comment
+        $this->withHeaders(['Origin' => 'https://acme.test'])
+            ->postJson("/api/widget/{$site->site_key}/conversations/{$conv->id}/rate", [
+                'session_id' => 'sess-csat-123',
+                'rating' => 4,
+                'comment' => 'Very fast and clear answer!',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'conversation_id' => $conv->id,
+                'rating' => 4,
+            ]);
+
+        $conv->refresh();
+        $this->assertSame(4, $conv->csat_rating);
+        $this->assertSame('Very fast and clear answer!', $conv->csat_comment);
+        $this->assertNotNull($conv->csat_rated_at);
+    }
 }

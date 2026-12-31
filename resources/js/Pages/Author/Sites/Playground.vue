@@ -220,11 +220,11 @@ const submitTeach = async () => {
 </script>
 
 <template>
-    <Head :title="`Test AI — ${site.name}`" />
+    <Head :title="`Preview Chat — ${site.name}`" />
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Test AI Playground</h2>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Preview Chat</h2>
         </template>
 
         <SiteTabs :site="site">

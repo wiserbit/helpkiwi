@@ -289,7 +289,7 @@ const submitTeach = async () => {
                     </span>
                     <div class="min-w-0">
                         <h3 class="truncate text-base font-semibold text-slate-900 dark:text-slate-100">
-                            Test AI — {{ site?.name }}
+                            Preview Chat — {{ site?.name }}
                         </h3>
                         <p class="truncate text-xs text-slate-500 dark:text-slate-400">
                             Live Knowledge Base sandbox · Does not pollute your visitor inbox
@@ -326,7 +326,7 @@ const submitTeach = async () => {
 
                     <button
                         type="button"
-                        aria-label="Close Test AI modal"
+                        aria-label="Close Preview Chat modal"
                         :disabled="sending || teachSaving"
                         class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         @click="handleClose"
@@ -441,6 +441,7 @@ const submitTeach = async () => {
                                 <button
                                     type="button"
                                     @click="openTeach(idx)"
+                                    title="Save a better answer directly to your Knowledge Base"
                                     class="rounded-md px-2 py-0.5 text-[11px] font-semibold transition"
                                     :class="
                                         msg.unanswered

@@ -167,6 +167,7 @@ const liveHoursBadge = computed(() => {
                     <button
                         type="button"
                         @click="showCrawlModal = true"
+                        title="Scan your website to refresh AI knowledge"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 dark:text-slate-950"
                     >
                         <ArrowPathIcon class="h-4 w-4" />
@@ -175,10 +176,11 @@ const liveHoursBadge = computed(() => {
                     <button
                         type="button"
                         @click="showTestAiModal = true"
+                        title="Test your AI widget in a sandbox"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[var(--color-primary)]"
                     >
                         <SparklesIcon class="h-4 w-4 text-[var(--color-primary)]" />
-                        Test AI
+                        Preview Chat
                     </button>
                 </div>
             </template>
@@ -216,7 +218,7 @@ const liveHoursBadge = computed(() => {
                             Core website details, lead handoff destination, and live widget status.
                         </p>
                     </div>
-                    <SecondaryButton type="button" @click="openEditSettings">
+                    <SecondaryButton type="button" title="Edit site name, URL, handoff email, or status" @click="openEditSettings">
                         <PencilSquareIcon class="mr-1.5 h-4 w-4" />
                         Edit Settings
                     </SecondaryButton>

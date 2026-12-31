@@ -80,6 +80,7 @@
                     <li>Disable noisy pages (like old blog archives or legal boilerplate) in <strong>Knowledge Base</strong> to keep your token budget focused.</li>
                     <li>Add <strong>Custom Q&amp;A Snippets</strong> for policies that visitors ask about often (refund window, support hours, shipping regions).</li>
                     <li>Review <strong>Unanswered</strong> threads weekly and use <strong>1-Click Teach</strong> to close knowledge gaps permanently.</li>
+                    <li>Close the full support circle in <strong>Conversations &amp; Leads</strong>: track <strong>Email the team</strong> clicks &amp; submitted leads, record private internal <strong>Notes</strong> after replying by email, and click <strong>Mark Resolved</strong> once handled.</li>
                 </ul>
             </div>
 

@@ -218,6 +218,7 @@ const menuItemsFor = (site) => [
             <button
                 type="button"
                 @click="showCreateModal = true"
+                title="Add a new website and crawl its content"
                 class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-sm font-semibold text-white transition hover:opacity-90 dark:text-slate-950"
             >
                 <PlusIcon class="h-4 w-4" />
@@ -399,6 +400,7 @@ const menuItemsFor = (site) => [
                                     type="button"
                                     role="menuitem"
                                     @click="openCrawlFor(site)"
+                                    title="Scan your website to refresh AI knowledge"
                                     class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--color-primary-text)] transition hover:bg-[var(--color-primary-soft)]/70 dark:hover:bg-slate-700/80"
                                 >
                                     <ArrowPathIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -409,10 +411,11 @@ const menuItemsFor = (site) => [
                                     type="button"
                                     role="menuitem"
                                     @click="openTestAiFor(site)"
+                                    title="Test your AI widget in a sandbox"
                                     class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--color-primary-text)] transition hover:bg-[var(--color-primary-soft)]/70 dark:hover:bg-slate-700/80"
                                 >
                                     <SparklesIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
-                                    <span>Test AI</span>
+                                    <span>Preview Chat</span>
                                 </button>
                             </div>
                         </Transition>

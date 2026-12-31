@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\KnowledgePage;
 use App\Models\KnowledgeSnippet;
 use App\Models\Lead;
+use App\Models\Message;
 use App\Models\Site;
 use App\Models\UsageMonthly;
 use App\Models\User;
@@ -65,10 +66,45 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
+        $csatRow = Conversation::query()
+            ->whereNotNull('csat_rating')
+            ->selectRaw('COUNT(*) as total_rated, AVG(csat_rating) as avg_rating')
+            ->first();
+
+        $thumbsRow = Message::query()
+            ->where('role', 'assistant')
+            ->whereNotNull('rating')
+            ->selectRaw('SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) as thumbs_up')
+            ->selectRaw('SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END) as thumbs_down')
+            ->first();
+
+        $thumbsUp = (int) ($thumbsRow->thumbs_up ?? 0);
+        $thumbsDown = (int) ($thumbsRow->thumbs_down ?? 0);
+        $thumbsTotal = $thumbsUp + $thumbsDown;
+
+        $csatSummary = [
+            'total_rated' => (int) ($csatRow->total_rated ?? 0),
+            'average' => $csatRow && (int) $csatRow->total_rated > 0
+                ? round((float) $csatRow->avg_rating, 2)
+                : null,
+            'thumbs_up' => $thumbsUp,
+            'thumbs_down' => $thumbsDown,
+            'thumbs_score' => $thumbsTotal > 0 ? (int) round(($thumbsUp / $thumbsTotal) * 100) : null,
+        ];
+
+        $recentRatings = Conversation::query()
+            ->with('site:id,name')
+            ->whereNotNull('csat_rating')
+            ->orderByDesc('csat_rated_at')
+            ->limit(8)
+            ->get(['id', 'site_id', 'page_title', 'csat_rating', 'csat_comment', 'csat_rated_at']);
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'aiSettings' => $this->aiSettings->publicResolved(),
             'costSummary' => $this->costMonitoring->dashboardSummary($yearMonth),
+            'csatSummary' => $csatSummary,
+            'recentRatings' => $recentRatings,
             'recentUsers' => $recentUsers,
             'recentSites' => $recentSites,
         ]);
