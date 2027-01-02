@@ -4,6 +4,9 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
+        @env(['local', 'testing'])
+            <meta name="xsrf-cookie" content="{{ \App\Http\Middleware\LocalCsrfToken::COOKIE }}">
+        @endenv
 
         <title inertia>{{ config('app.name', 'HelpKiwi') }}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">

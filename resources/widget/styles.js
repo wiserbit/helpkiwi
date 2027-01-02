@@ -85,6 +85,7 @@ export function getWidgetStyles() {
 }
 
 .hb-launcher {
+  position: relative;
   pointer-events: auto;
   width: 56px;
   height: 56px;
@@ -98,8 +99,40 @@ export function getWidgetStyles() {
   align-items: center;
   justify-content: center;
   padding: 0;
-  overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.hb-launcher[aria-expanded="false"]::after {
+  content: "\\2726  AI";
+  position: absolute;
+  top: -6px;
+  left: -10px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--hb-text) 12%, transparent);
+  border-radius: 12px;
+  background: var(--hb-surface-hover);
+  background: color-mix(in srgb, var(--hb-surface-hover) 90%, transparent);
+  color: var(--hb-text-muted);
+  color: color-mix(in srgb, var(--hb-text-muted) 75%, var(--hb-text));
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.09);
+  font: 700 11px/16px system-ui, sans-serif;
+  white-space: nowrap;
+  direction: ltr;
+  pointer-events: none;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+@media (hover: hover) {
+  .hb-launcher:hover::after {
+    background: var(--hb-text);
+    color: var(--hb-bg);
+    border-color: var(--hb-bg);
+  }
+}
+
+.hb-pos-left .hb-launcher::after {
+  left: auto;
+  right: -10px;
 }
 
 .hb-launcher:hover {
@@ -121,6 +154,7 @@ export function getWidgetStyles() {
 }
 
 .hb-launcher img {
+  border-radius: inherit;
   width: 100%;
   height: 100%;
   object-fit: cover;

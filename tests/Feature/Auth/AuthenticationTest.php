@@ -17,6 +17,14 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_local_dashboard_uses_its_own_csrf_cookie_across_localhost_ports(): void
+    {
+        $this->get('/login')
+            ->assertCookie('HELPKIWI-XSRF-TOKEN')
+            ->assertCookieMissing('XSRF-TOKEN')
+            ->assertSee('name="xsrf-cookie" content="HELPKIWI-XSRF-TOKEN"', false);
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

@@ -2,14 +2,56 @@
 
 namespace Tests\Feature\Author;
 
+use App\Models\KnowledgePage;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SiteManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_free_owner_can_draft_welcome_content_without_publishing_or_spending_replies(): void
+    {
+        config(['helpkiwi.llm.api_key' => 'test-key', 'helpkiwi.llm.api_mode' => 'responses']);
+        $owner = User::factory()->create(['plan' => 'free']);
+        $site = Site::factory()->for($owner)->create();
+        KnowledgePage::factory()->for($site)->create(['enabled' => true, 'markdown_content' => 'Publish ZIP packages for free.']);
+        $questions = ['How do I publish?', 'Is hosting free?', 'Can I upload a ZIP?'];
+        Http::fakeSequence()
+            ->push(['output_text' => json_encode(['starter_questions' => $questions])])
+            ->push(['output_text' => '{"greeting":"Welcome! Need help publishing?"}']);
+
+        $url = route('author.sites.designer.generate', $site);
+        $this->actingAs($owner)->postJson($url, ['field' => 'starter_questions'])
+            ->assertOk()->assertExactJson(['starter_questions' => $questions]);
+        $this->postJson($url, ['field' => 'greeting'])
+            ->assertOk()->assertExactJson(['greeting' => 'Welcome! Need help publishing?']);
+
+        Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'], 'Publish ZIP packages for free.'));
+        $this->assertSame($site->widget_settings, $site->fresh()->widget_settings);
+        $this->assertDatabaseCount('usage_monthly', 0);
+    }
+
+    public function test_welcome_generation_requires_ownership_and_enabled_knowledge_and_rejects_invalid_drafts(): void
+    {
+        config(['helpkiwi.llm.api_key' => 'test-key', 'helpkiwi.llm.api_mode' => 'responses']);
+        Http::fake(['*' => Http::response(['output_text' => '{"starter_questions":["Same?","Same?","Other?"]}'])]);
+        $owner = User::factory()->create();
+        $site = Site::factory()->for($owner)->create();
+        $page = KnowledgePage::factory()->for($site)->create(['enabled' => false, 'markdown_content' => 'Example']);
+        $url = route('author.sites.designer.generate', $site);
+        $payload = ['field' => 'starter_questions'];
+
+        $this->actingAs(User::factory()->create())->postJson($url, $payload)->assertForbidden();
+        $this->actingAs($owner)->postJson($url, $payload)->assertUnprocessable();
+        Http::assertNothingSent();
+        $page->update(['enabled' => true]);
+        $this->postJson($url, $payload)->assertStatus(502);
+        Http::assertSentCount(1);
+    }
 
     public function test_dashboard_redirects_to_author_dashboard(): void
     {

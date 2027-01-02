@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SiteTabs from '@/Components/SiteTabs.vue';
 import ComboSelect from '@/Components/ComboSelect.vue';
@@ -124,6 +125,47 @@ const previewContainer = ref(null);
 const cleanStarters = () =>
     form.starter_questions.map((q) => (q || '').trim()).filter((q) => q.length > 0).slice(0, 3);
 
+const welcomeFields = [
+    {
+        key: 'greeting',
+        label: 'Welcome Greeting',
+        help: 'The opening message shown automatically when a visitor opens the chat widget for the first time.',
+    },
+    {
+        key: 'starter_questions',
+        label: 'Starter Questions (up to 3)',
+        help: 'Clickable questions below the greeting let visitors ask common questions in one tap.',
+    },
+];
+const generating = ref('');
+const generationError = ref('');
+const hasContent = (key) => key === 'greeting' ? Boolean(form.greeting.trim()) : cleanStarters().length > 0;
+
+const generateWelcome = async (key) => {
+    if (generating.value || form.processing) return;
+
+    const target = key === 'greeting' ? 'the current greeting' : 'all current starter questions';
+    if (hasContent(key) && !confirm(`Replace ${target} with AI-generated text? Nothing goes live until you save.`)) return;
+
+    generationError.value = '';
+    generating.value = key;
+    try {
+        const { data } = await axios.post(route('author.sites.designer.generate', props.site.id), { field: key });
+        if (key === 'greeting' ? typeof data?.greeting !== 'string' : !Array.isArray(data?.starter_questions)) {
+            generationError.value = 'No draft received. Refresh the page and try again.';
+            return;
+        }
+        form[key] = data[key];
+        form.clearErrors(key);
+    } catch (error) {
+        generationError.value = error.response?.status === 429
+            ? 'Generation limit reached. Wait a minute and try again.'
+            : error.response?.data?.message || 'Could not generate a suggestion. Please try again.';
+    } finally {
+        generating.value = '';
+    }
+};
+
 const buildPreviewOptions = () => ({
     preview: true,
     container: previewContainer.value,
@@ -204,6 +246,7 @@ watch(
 );
 
 const resetToDefaults = () => {
+    generationError.value = '';
     const defaultStarters = Array.isArray(props.defaults.starter_questions)
         ? props.defaults.starter_questions
         : [];
@@ -228,6 +271,7 @@ const tabHasErrors = (tab) =>
     );
 
 const save = () => {
+    if (generating.value) return;
     form.transform((data) => ({
         ...data,
         starter_questions: cleanStarters(),
@@ -429,41 +473,64 @@ const save = () => {
 
                     <!-- Tab 2: Welcome & Starters -->
                     <div v-show="activeTab === 'welcome'" class="space-y-5">
-                        <div>
-                            <HelpPopover id="help-designer-greeting" title="Welcome Greeting">
-                                <template #heading>
-                                    <InputLabel for="greeting" value="Welcome Greeting" />
-                                </template>
-                                The opening message shown automatically when a visitor opens the chat widget for the first time.
-                            </HelpPopover>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Generate drafts from your Knowledge Base without using chat credits. Edit and save to publish.
+                        </p>
+                        <div v-for="field in welcomeFields" :key="field.key" class="space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <HelpPopover :id="`help-designer-${field.key}`" :title="field.label">
+                                    <template #heading>
+                                        <InputLabel :for="field.key" :value="field.label" />
+                                    </template>
+                                    {{ field.help }}
+                                </HelpPopover>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                                    :class="generating === field.key
+                                        ? 'cursor-wait bg-emerald-700 text-white dark:bg-emerald-400 dark:text-slate-950'
+                                        : 'bg-emerald-50 text-emerald-800 enabled:hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-300 dark:enabled:hover:bg-emerald-400/20'"
+                                    :disabled="!!generating || form.processing"
+                                    :aria-busy="generating === field.key"
+                                    aria-live="polite"
+                                    @click="generateWelcome(field.key)"
+                                >
+                                    <span
+                                        v-if="generating === field.key"
+                                        aria-hidden="true"
+                                        class="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                                    />
+                                    <SparklesIcon v-else class="h-4 w-4" />
+                                    {{ generating === field.key ? 'Generating…' : hasContent(field.key) ? 'Regenerate' : 'Generate with AI' }}
+                                </button>
+                            </div>
                             <textarea
+                                v-if="field.key === 'greeting'"
                                 id="greeting"
                                 v-model="form.greeting"
+                                :readonly="generating === field.key"
+                                dir="auto"
                                 rows="3"
                                 maxlength="300"
                                 class="mt-1.5 block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             />
-                            <InputError :message="form.errors.greeting" class="mt-1" />
+                            <template v-else>
+                                <input
+                                    v-for="idx in 3"
+                                    :id="idx === 1 ? field.key : `${field.key}-${idx}`"
+                                    :key="idx"
+                                    v-model="form.starter_questions[idx - 1]"
+                                    :readonly="generating === field.key"
+                                    dir="auto"
+                                    type="text"
+                                    maxlength="120"
+                                    :placeholder="`Starter question ${idx} (optional)`"
+                                    class="block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                                />
+                            </template>
+                            <InputError :message="form.errors[field.key]" class="mt-1" />
                         </div>
-
-                        <div class="space-y-2.5">
-                            <HelpPopover id="help-designer-starters" title="Starter Questions">
-                                <template #heading>
-                                    <InputLabel value="Starter Questions (up to 3)" />
-                                </template>
-                                Quick-click prompt chips shown below the welcome greeting so visitors can ask common questions in one tap.
-                            </HelpPopover>
-                            <input
-                                v-for="idx in 3"
-                                :key="idx"
-                                v-model="form.starter_questions[idx - 1]"
-                                type="text"
-                                maxlength="120"
-                                :placeholder="`Starter question ${idx} (optional)`"
-                                class="block w-full rounded-lg border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
-                            />
-                            <InputError :message="form.errors.starter_questions" class="mt-1" />
-                        </div>
+                        <InputError role="alert" :message="generationError" />
                     </div>
 
                     <!-- Tab 3: AI Behavior -->
@@ -604,8 +671,8 @@ const save = () => {
                 <!-- Sticky Save / Reset Footer -->
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
                     <div class="flex flex-wrap items-center gap-3">
-                        <PrimaryButton :disabled="form.processing" title="Publish design changes to your live widget">Save Widget Design</PrimaryButton>
-                        <SecondaryButton type="button" :disabled="form.processing" title="Restore default HelpKiwi widget settings" @click="resetToDefaults">
+                        <PrimaryButton :disabled="form.processing || !!generating" title="Publish design changes to your live widget">Save Widget Design</PrimaryButton>
+                        <SecondaryButton type="button" :disabled="form.processing || !!generating" title="Restore default HelpKiwi widget settings" @click="resetToDefaults">
                             Reset Default
                         </SecondaryButton>
                     </div>

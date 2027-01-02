@@ -414,7 +414,6 @@ class HelpKiwiInstance {
         this.launcherBtn = document.createElement('button');
         this.launcherBtn.type = 'button';
         this.launcherBtn.className = 'hb-launcher';
-        this.launcherBtn.setAttribute('aria-label', 'Open chat');
         this.launcherBtn.addEventListener('click', () => this.toggle());
 
         this.root.appendChild(this.panel);
@@ -643,6 +642,7 @@ class HelpKiwiInstance {
     }
 
     _renderLauncherIcon() {
+        this.launcherBtn.setAttribute('aria-label', this.isOpen ? 'Close chat' : 'Open chat with AI Assistant');
         if (this.isOpen) {
             while (this.launcherBtn.firstChild) {
                 this.launcherBtn.removeChild(this.launcherBtn.firstChild);

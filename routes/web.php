@@ -85,6 +85,8 @@ Route::prefix('author')->name('author.')->middleware(['auth'])->group(function (
         Route::delete('/sites/{site}/snippets/{snippet}', [SnippetController::class, 'destroy'])->name('sites.snippets.destroy');
 
         Route::get('/sites/{site}/designer', [SiteController::class, 'designer'])->name('sites.designer');
+        Route::post('/sites/{site}/designer/generate', [SiteController::class, 'generateWelcome'])
+            ->middleware('throttle:5,1,designer')->name('sites.designer.generate');
         Route::get('/sites/{site}/conversations', [ConversationController::class, 'index'])->name('sites.conversations');
         Route::post('/sites/{site}/conversations/{conversation}/teach', [ConversationTeachController::class, 'teach'])->name('sites.conversations.teach');
         Route::get('/sites/{site}/embed', [SiteController::class, 'embed'])->name('sites.embed');

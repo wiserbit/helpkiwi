@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Site;
 use App\Services\ActivityLogService;
 use App\Services\BusinessHoursService;
+use App\Services\LlmProviderService;
 use App\Services\PlanQuotaService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use UnexpectedValueException;
 
 class SiteController extends Controller
 {
@@ -131,6 +135,28 @@ class SiteController extends Controller
             'quota' => $this->quotas->summaryForUser($request->user()),
             'defaults' => Site::defaultWidgetSettings(),
         ]);
+    }
+
+    public function generateWelcome(Request $request, Site $site, LlmProviderService $llm): JsonResponse
+    {
+        Gate::authorize('update', $site);
+
+        $field = $request->validate([
+            'field' => ['required', 'string', 'in:greeting,starter_questions'],
+        ])['field'];
+
+        $context = $llm->buildSiteKnowledgeContext($site);
+        if (trim($context) === '') {
+            return response()->json(['message' => 'Index a page or add an enabled Q&A snippet in Knowledge Base first.'], 422);
+        }
+
+        try {
+            return response()->json($llm->generateWelcome($context, $field));
+        } catch (ConnectionException|RequestException|UnexpectedValueException $e) {
+            logger()->warning('Widget welcome generation failed', ['site_id' => $site->id, 'error' => $e::class, 'code' => $e->getCode()]);
+
+            return response()->json(['message' => 'Could not generate a valid suggestion. Please try again.'], 502);
+        }
     }
 
     public function embed(Request $request, Site $site): Response
