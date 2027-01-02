@@ -56,6 +56,7 @@ export function getWidgetStyles() {
 
 .hb-root {
   position: fixed;
+  pointer-events: none;
   bottom: 20px;
   z-index: 2147483000;
   display: flex;
@@ -84,6 +85,7 @@ export function getWidgetStyles() {
 }
 
 .hb-launcher {
+  pointer-events: auto;
   width: 56px;
   height: 56px;
   border-radius: 9999px;
